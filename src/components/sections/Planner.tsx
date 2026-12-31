@@ -5,7 +5,8 @@ import { Button, RoundButton, TextLink } from '@/components/ui/Controls';
 import { CategoryField, TextField } from '@/components/ui/Fields';
 import { Reveal } from '@/components/ui/Motion';
 import { Photo, Shade } from '@/components/ui/Photo';
-import { Container, Section } from '@/components/ui/Section';
+import { Container } from '@/components/ui/Container';
+import { Act, Scene, Words } from '@/components/ui/Scene';
 import { useToast } from '@/components/ui/Toast';
 import { Body, Label, Title } from '@/components/ui/Type';
 import { categoryLabel, type CategoryId } from '@/data/categories';
@@ -34,12 +35,14 @@ export function Planner() {
   ];
 
   return (
-    <Section id="plan" labelledBy="plan-title" tone="light">
-      <Container style={{ gap: isPhone ? 40 : 72 }}>
-        <Title id="plan-title" level={2} size="section" rise style={{ maxWidth: 860 }}>A trip built around your collection.</Title>
-
+    <Scene id="plan" labelledBy="plan-title" photo="shop" veil={0.14} dim={0.34}>
+      {/* Short of a full screen, so the planner itself is already in view on arrival. */}
+      <Act fit style={css({ minHeight: '66svh', position: 'relative' })}>
+        <Words id="plan-title" title="A trip built around your collection." />
+      </Act>
+      <Container style={css({ paddingBottom: '18svh' })}>
         <Reveal duration={1300}>
-          <View style={styles.sheet}>
+          <View dataSet={{ tone: 'light' }} style={styles.sheet}>
             <View style={[styles.top, { paddingHorizontal: pad }, isPhone && { flexDirection: 'column', alignItems: 'stretch' }]}>
               <View style={{ flexShrink: 1 }}>
                 <Title level={3} size="card">{`A collector’s day in ${trip.city}`}</Title>
@@ -97,7 +100,7 @@ export function Planner() {
           </View>
         </Reveal>
       </Container>
-    </Section>
+    </Scene>
   );
 }
 
@@ -200,9 +203,10 @@ function WishlistEditor() {
 }
 
 function WishRow({ item, onFound, onRemove }: { item: WishlistItem; onFound: () => void; onRemove: () => void }) {
+  const { isPhone } = useBreakpoint();
   return (
-    <View style={styles.wish}>
-      <Photo id={item.photo} sizes="64px" alt="" style={{ width: 64, height: 64 }} />
+    <View style={[styles.wish, isPhone && { gap: 10 }]}>
+      <Photo id={item.photo} sizes="64px" alt="" style={isPhone ? { width: 44, height: 44 } : { width: 64, height: 64 }} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.strong}>{item.name}</Text>
         <Label>{categoryLabel(item.category)}</Label>
@@ -214,7 +218,7 @@ function WishRow({ item, onFound, onRemove }: { item: WishlistItem; onFound: () 
 }
 
 const styles = StyleSheet.create({
-  sheet: { backgroundColor: color.paper, borderRadius: radius, boxShadow: '0 50px 100px -50px rgba(20,18,15,.45), 0 0 0 1px rgba(20,18,15,.1)' },
+  sheet: { backgroundColor: color.paper, borderRadius: radius, boxShadow: '0 50px 110px -30px rgba(0,0,0,.75)' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20, paddingVertical: 28, borderBottomWidth: 1, borderColor: color.lineDark },
   heading: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: color.stone, marginBottom: 14 },
   strong: { fontFamily: font.medium, fontSize: 17, lineHeight: 25, letterSpacing: -0.2, color: color.ink },

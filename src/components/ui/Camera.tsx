@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
 
-import { Photo } from '@/components/ui/Photo';
-import { photos, type PhotoId } from '@/data/photos';
+import { photos, photoUrl, type Photo as PhotoInfo, type PhotoId } from '@/data/photos';
 import { css } from '@/theme/tokens';
 
 const vertex = `attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0); }`;
@@ -12,32 +10,38 @@ const vertex = `attribute vec2 a; void main() { gl_Position = vec4(a, 0.0, 1.0);
   A street photographed straight on is two walls and the ground, so how far a point sits from the vanishing
   point tells you how near it is. Walking forward therefore moves near walls quickly and leaves the
   distance almost still. For a pixel at distance r from the vanishing point, the picture is read at
-  r / (1 + walk * r).
+  r / (1 + walk * r). Other scenes use the same idea, gently and evenly, as a slow lean inwards.
 */
 const fragment = `
 precision highp float;
 uniform sampler2D picture;
-uniform vec2 screen, size, vanish, focus;
-uniform float walk;
+uniform vec2 screen, size, towards, focus;
+uniform float walk, street;
 void main() {
   vec2 pixel = vec2(gl_FragCoord.x, screen.y - gl_FragCoord.y);
   float cover = max(screen.x / size.x, screen.y / size.y);
   vec2 full = size * cover;
   vec2 p = (pixel + (full - screen) * focus) / full;
-  vec2 d = p - vanish;
-  // Walls to either side and ground below, but no ceiling: rooflines belong to the walls.
-  vec2 q = vec2(abs(d.x) / 0.52, max(d.y, 0.0) / 0.64);
-  float r = pow(pow(q.x, 7.0) + pow(q.y, 7.0) + 1e-7, 1.0 / 7.0);
-  vec2 from = vanish + d / ((1.0 + 0.3 * walk) * (1.0 + 1.2 * walk * r));
-  vec3 c = texture2D(picture, from).rgb;
+  vec2 d = p - towards;
+  float reach;
+  if (street > 0.5) {
+    // Walls to either side and ground below, but no ceiling: rooflines belong to the walls.
+    vec2 q = vec2(abs(d.x) / 0.52, max(d.y, 0.0) / 0.64);
+    float r = pow(pow(q.x, 7.0) + pow(q.y, 7.0) + 1e-7, 1.0 / 7.0);
+    reach = (1.0 + 0.3 * walk) * (1.0 + 1.2 * walk * r);
+  } else {
+    float r = length(d * vec2(size.x / size.y, 1.0));
+    reach = (1.0 + 0.26 * walk) * (1.0 + 0.3 * walk * r);
+  }
+  vec3 c = texture2D(picture, towards + d / reach).rgb;
   float edge = length((pixel / screen - 0.5) * vec2(1.0, 1.1));
-  c *= 1.0 - smoothstep(0.42, 0.95, edge) * (0.35 + 0.35 * walk);
+  c *= 1.0 - smoothstep(0.42, 0.95, edge) * (0.3 + 0.35 * walk);
   gl_FragColor = vec4(c, 1.0);
 }`;
 
-type Camera = { draw: (walk: number) => void; dispose: () => void };
+type View = { draw: (walk: number) => void; dispose: () => void };
 
-function createCamera(canvas: HTMLCanvasElement, image: HTMLImageElement, vanish: [number, number], focus: [number, number]): Camera | null {
+function createView(canvas: HTMLCanvasElement, image: HTMLImageElement, photo: PhotoInfo, focus: [number, number]): View | null {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
   if (!gl) return null;
 
@@ -68,8 +72,9 @@ function createCamera(canvas: HTMLCanvasElement, image: HTMLImageElement, vanish
 
   const at = (name: string) => gl.getUniformLocation(program, name);
   gl.uniform2f(at('size'), image.naturalWidth, image.naturalHeight);
-  gl.uniform2f(at('vanish'), ...vanish);
-  gl.uniform2f(at('focus'), ...focus);
+  gl.uniform2f(at('towards'), ...photo.towards);
+  gl.uniform2f(at('focus'), focus[0] / 100, focus[1] / 100);
+  gl.uniform1f(at('street'), photo.street ? 1 : 0);
   const screen = at('screen');
   const walkAt = at('walk');
 
@@ -93,23 +98,22 @@ function createCamera(canvas: HTMLCanvasElement, image: HTMLImageElement, vanish
 
 type Props = {
   id: PhotoId;
-  /** Where the street disappears to, as fractions of the picture. */
-  vanish: [number, number];
-  /** 0 is the photograph as taken, 1 is a good way down the street. */
+  focus?: [number, number];
+  /** 0 is the photograph as taken, 1 is as far in as the camera goes. */
   progress: SharedValue<number>;
-  enabled: boolean;
 };
 
-/** Walks into a photograph as the page scrolls. Without WebGL or motion it is simply the photograph. */
-export function WalkThrough({ id, vanish, progress, enabled }: Props) {
+/** Draws a photograph through a camera that moves in as the page scrolls. Sits over the plain photograph. */
+export function Camera({ id, focus, progress }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const steer = useRef<(target: number) => void>(() => {});
-  const [vanishX, vanishY] = vanish;
+  const photo = photos[id];
+  const [focusX, focusY] = focus ?? photo.focus;
 
   useEffect(() => {
     const element = canvas.current;
-    if (!enabled || !element) return;
-    let camera: Camera | null = null;
+    if (!element) return;
+    let view: View | null = null;
     let frame = 0;
     let target = progress.value;
     let current = target;
@@ -120,59 +124,42 @@ export function WalkThrough({ id, vanish, progress, enabled }: Props) {
       frame = 0;
       current += (target - current) * 0.12;
       if (Math.abs(target - current) < 0.0004) current = target;
-      camera?.draw(current);
+      view?.draw(current);
       if (current !== target) frame = requestAnimationFrame(step);
     };
     const wake = () => {
-      if (camera && !frame) frame = requestAnimationFrame(step);
+      if (view && !frame) frame = requestAnimationFrame(step);
     };
     steer.current = (next) => {
       target = next;
       wake();
     };
 
-    const load = () => {
-      const image = new Image();
-      const { widths } = photos[id];
-      const needed = Math.max(element.clientWidth, element.clientHeight * 1.5) * Math.min(window.devicePixelRatio, 1.5);
-      image.src = `/photos/${id}-${widths.find((width) => width >= needed) ?? widths[widths.length - 1]}.webp`;
-      image.decode().then(() => {
-        if (cancelled) return;
-        camera = createCamera(element, image, [vanishX, vanishY], [0.5, 0.6]);
-        if (!camera) return;
-        camera.draw(current);
-        element.style.opacity = '1';
-        wake();
-      }, () => { /* The photograph underneath stays in view. */ });
-    };
-
-    // The picture is large, so wait until the street is about a screen away.
-    const near = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      near.disconnect();
-      load();
-    }, { rootMargin: '100% 0px' });
-    near.observe(element);
+    const image = new Image();
+    const needed = Math.max(element.clientWidth, element.clientHeight * (photo.width / photo.height)) * Math.min(window.devicePixelRatio, 1.5);
+    image.src = photoUrl(id, photo.widths.find((width) => width >= needed) ?? photo.widths[photo.widths.length - 1]);
+    image.decode().then(() => {
+      if (cancelled) return;
+      view = createView(element, image, photo, [focusX, focusY]);
+      if (!view) return;
+      current = target;
+      view.draw(current);
+      element.style.opacity = '1';
+    }).catch(() => { /* The plain photograph underneath stays in view. */ });
     window.addEventListener('resize', wake);
 
     return () => {
       cancelled = true;
       steer.current = () => {};
-      near.disconnect();
       window.removeEventListener('resize', wake);
       cancelAnimationFrame(frame);
-      camera?.dispose();
+      view?.dispose();
     };
-  }, [enabled, id, progress, vanishX, vanishY]);
+  }, [id, photo, focusX, focusY, progress]);
 
   useAnimatedReaction(() => progress.value, (value) => steer.current(value));
 
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <Photo id={id} sizes="100vw" style={{ flex: 1 }} focus="50% 60%" />
-      {enabled ? (
-        <canvas ref={canvas} aria-hidden style={css({ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, transition: 'opacity .8s' })} />
-      ) : null}
-    </View>
+    <canvas ref={canvas} aria-hidden style={css({ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, transition: 'opacity .5s' })} />
   );
 }

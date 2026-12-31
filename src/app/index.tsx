@@ -13,7 +13,6 @@ import { Introduction } from '@/components/sections/Introduction';
 import { Journey } from '@/components/sections/Journey';
 import { Planner } from '@/components/sections/Planner';
 import { TripDrawer } from '@/components/sections/TripDrawer';
-import { TripSearch } from '@/components/sections/TripSearch';
 import { color } from '@/theme/tokens';
 
 export default function Home() {
@@ -29,7 +28,6 @@ export default function Home() {
       <View id="content">
         <View role="main">
           <Hero />
-          <TripSearch />
           <Introduction />
           <Discover />
           <FeaturedTrips />

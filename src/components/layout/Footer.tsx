@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { FaqPanel } from '@/components/layout/FaqPanel';
 import { navLinks, Wordmark } from '@/components/layout/Header';
 import { TextLink } from '@/components/ui/Controls';
-import { Container } from '@/components/ui/Section';
+import { Container } from '@/components/ui/Container';
 import { Body, Label } from '@/components/ui/Type';
 import { brand } from '@/config/brand';
 import { useBreakpoint } from '@/hooks/useBreakpoint';

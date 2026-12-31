@@ -31,10 +31,10 @@ function listen(listener: Listener) {
 /**
  * How far an element has scrolled, from 0 to 1.
  * "pass": from its top entering the screen to its bottom leaving. "pin": while a sticky child is held in place.
- * "leave": from sitting at the top of the page to scrolled fully away.
+ * "enter": while its first screenful arrives.
  */
-export function useScrollProgress(ref: RefObject<HostInstance | null>, mode: 'pass' | 'pin' | 'leave' = 'pass', enabled = true) {
-  const rest = mode === 'pass' ? 0.5 : 0;
+export function useScrollProgress(ref: RefObject<HostInstance | null>, mode: 'pass' | 'pin' | 'enter' = 'pass', enabled = true) {
+  const rest = mode === 'pass' ? 0.5 : mode === 'enter' ? 1 : 0;
   const progress = useSharedValue(rest);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export function useScrollProgress(ref: RefObject<HostInstance | null>, mode: 'pa
       const { top, height } = element.getBoundingClientRect();
       const screen = window.innerHeight;
       const value =
-        mode === 'pass' ? (screen - top) / (screen + height) : mode === 'pin' ? -top / Math.max(1, height - screen) : -top / height;
+        mode === 'pass' ? (screen - top) / (screen + height) : mode === 'pin' ? -top / Math.max(1, height - screen) : (screen - top) / screen;
       progress.set(Math.min(1, Math.max(0, value)));
     };
     measure();

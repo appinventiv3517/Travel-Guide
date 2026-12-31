@@ -61,7 +61,7 @@ export function TextField({ id, label, placeholder, value, onChange, onSubmit, i
   );
 }
 
-function Popover({ children, role, label, style }: { children: ReactNode; role: 'dialog' | 'listbox'; label: string; style?: object }) {
+function Popover({ children, role, label, above, style }: { children: ReactNode; role: 'dialog' | 'listbox'; label: string; above: boolean; style?: object }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const frame = requestAnimationFrame(() => setShown(true));
@@ -73,10 +73,11 @@ function Popover({ children, role, label, style }: { children: ReactNode; role: 
       aria-label={label}
       style={[
         styles.popover,
+        above ? { bottom: '100%', marginBottom: 14 } : { top: '100%', marginTop: 10 },
         style,
         {
           opacity: shown ? 1 : 0,
-          transform: [{ translateY: shown ? 0 : -12 }],
+          transform: [{ translateY: shown ? 0 : above ? 12 : -12 }],
           transitionProperty: ['opacity', 'transform'],
           transitionDuration: 360,
           transitionTimingFunction: smooth,
@@ -95,7 +96,7 @@ type CategoryFieldProps = {
 };
 
 export function CategoryField({ id, label, placeholder, value, onChange, describedBy }: CategoryFieldProps) {
-  const { open, setOpen, close, root } = usePopover();
+  const { open, above, setOpen, close, root } = usePopover();
 
   useEffect(() => {
     if (!open) return;
@@ -135,7 +136,7 @@ export function CategoryField({ id, label, placeholder, value, onChange, describ
         </Frame>
       </Pressable>
       {open ? (
-        <Popover role="listbox" label={label} style={{ padding: 8 }}>
+        <Popover role="listbox" label={label} above={above} style={{ padding: 8 }}>
           <View id={`${id}-list`}>
             {categories.map((category) => {
               const selected = category.id === value;
@@ -171,7 +172,7 @@ type DateFieldProps = { id: string; label: string; placeholder: string; value: D
 
 /** Two-tap date range picker. Arrow keys move a day or a week at a time. */
 export function DateField({ id, label, placeholder, value, onChange }: DateFieldProps) {
-  const { open, setOpen, close, root } = usePopover();
+  const { open, above, setOpen, close, root } = usePopover();
   const today = startOfDay(new Date());
   const [month, setMonth] = useState(() => addMonths(today, 0));
   const [cursor, setCursor] = useState(today);
@@ -219,7 +220,7 @@ export function DateField({ id, label, placeholder, value, onChange }: DateField
         </Frame>
       </Pressable>
       {open ? (
-        <Popover role="dialog" label="Choose your dates" style={{ padding: 18, minWidth: 316 }}>
+        <Popover role="dialog" label="Choose your dates" above={above} style={{ padding: 18, minWidth: 316 }}>
           <View style={styles.bar}>
             <RoundButton size={40} tone="light" icon="back" label="Previous month" disabled={month <= addMonths(today, 0)} onPress={() => showMonth(addMonths(month, -1))} />
             <Text aria-live="polite" style={[styles.value, { fontFamily: font.medium }]}>
@@ -281,7 +282,7 @@ const styles = StyleSheet.create({
   line: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: 'rgba(20,18,15,.3)' },
   value: { fontFamily: font.regular, fontSize: 18, lineHeight: 28, color: color.ink },
   popover: {
-    position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 10, borderRadius: radius, backgroundColor: '#FFFFFF',
+    position: 'absolute', left: 0, right: 0, borderRadius: radius, backgroundColor: '#FFFFFF',
     boxShadow: '0 30px 60px -20px rgba(20,18,15,.5), 0 0 0 1px rgba(20,18,15,.08)',
   },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingHorizontal: 8, borderRadius: 2 },

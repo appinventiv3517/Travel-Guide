@@ -5,7 +5,7 @@ import { Button, TextLink } from '@/components/ui/Controls';
 import { CategoryField, DateField, TextField } from '@/components/ui/Fields';
 import { Reveal, Wipe } from '@/components/ui/Motion';
 import { Photo } from '@/components/ui/Photo';
-import { Container } from '@/components/ui/Section';
+import { Container } from '@/components/ui/Container';
 import { useToast } from '@/components/ui/Toast';
 import { Body, Label, Title } from '@/components/ui/Type';
 import { categoryLabel, type CategoryId } from '@/data/categories';
@@ -48,9 +48,9 @@ export function TripSearch() {
   };
 
   return (
-    <View role="region" aria-label="Search sample trips" dataSet={{ tone: 'light' }} style={{ zIndex: 10, marginTop: isPhone ? -44 : -64 }}>
+    <View role="region" aria-label="Search sample trips" dataSet={{ tone: 'light' }} style={{ zIndex: 10 }}>
       <Container>
-        <Reveal show delay={1250}>
+        <Reveal show delay={1150}>
           <View
             role={'search' as never}
             style={{ backgroundColor: color.ivory, borderRadius: radius, padding: isPhone ? 22 : 28, gap: isDesktop ? 32 : 20, flexDirection: isDesktop ? 'row' : 'column', alignItems: isDesktop ? 'flex-end' : 'stretch', boxShadow: '0 40px 80px -30px rgba(0,0,0,.7)', zIndex: 2 }}
@@ -70,14 +70,14 @@ export function TripSearch() {
 
         <View aria-live="polite">
           {result ? (
-            <View key={result.key} style={{ flexDirection: isPhone ? 'column' : 'row', gap: isPhone ? 24 : 48, paddingTop: isPhone ? 36 : 56 }} dataSet={{ tone: 'dark' }}>
+            <View key={result.key} style={{ flexDirection: isPhone ? 'column' : 'row', gap: isPhone ? 20 : 44, marginTop: 14, padding: isPhone ? 18 : 28, borderRadius: radius, backgroundColor: 'rgba(20,18,15,.82)' }} dataSet={{ tone: 'dark' }}>
               <Wipe to="right" style={isPhone ? { height: 260 } : { width: '46%', height: 360 }}>
                 <Photo id={result.trip.id} sizes="(max-width: 640px) 100vw, 46vw" alt="" style={{ flex: 1 }} />
               </Wipe>
               <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
-                <Reveal delay={250}><Label tint={color.accent}>{`Demo result, not a live listing. ${result.dates}. ${result.category}.`}</Label></Reveal>
+                <Reveal delay={250}><Label tint={color.sand}>{`Demo result, not a live listing. ${result.dates}. ${result.category}.`}</Label></Reveal>
                 <Title level={2} size="section" tint={color.ivory} rise wait={250}>{result.trip.city}</Title>
-                <Reveal delay={420}><Body large tint={color.ash}>{`${result.reason} ${result.trip.copy}`}</Body></Reveal>
+                <Reveal delay={420}><Body large tint={color.ivory}>{`${result.reason} ${result.trip.copy}`}</Body></Reveal>
                 <Reveal delay={540}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 26, rowGap: 6, marginTop: 6 }}>
                     <Button label="View trip" small hint={`View trip: ${result.trip.city}`} onPress={() => setOpenTripId(result.trip.id)} />

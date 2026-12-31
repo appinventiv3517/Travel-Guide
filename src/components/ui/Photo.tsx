@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type HostInstance, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
@@ -13,18 +13,19 @@ type Props = {
   sizes: string;
   /** Pass an empty string when nearby text already says it. */
   alt?: string;
-  focus?: string;
+  focus?: [number, number];
   priority?: boolean;
   /** Fraction of its height the picture drifts by as it crosses the screen. */
   drift?: number;
   /** Eases in closer, for hover and focus. */
   near?: boolean;
+  onReady?: () => void;
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 };
 
 /** Fills its box with a photograph. Until it loads, or if it fails, a dark tone from the picture stands in. */
-export function Photo({ id, sizes, alt, focus, priority, drift = 0, near, style, children }: Props) {
+export function Photo({ id, sizes, alt, focus, priority, drift = 0, near, onReady, style, children }: Props) {
   const photo = photos[id];
   const reduced = useReducedMotion();
   const box = useRef<HostInstance>(null);
@@ -36,6 +37,12 @@ export function Photo({ id, sizes, alt, focus, priority, drift = 0, near, style,
   const attach = useCallback((image: HTMLImageElement | null) => {
     if (image?.complete && image.naturalWidth > 0) setState('ready');
   }, []);
+  const [x, y] = focus ?? photo.focus;
+
+  // A failed picture counts too: its dark tone is what there is to show.
+  useEffect(() => {
+    if (state !== 'loading') onReady?.();
+  }, [state, onReady]);
 
   return (
     <View ref={box} style={[{ overflow: 'hidden', backgroundColor: photo.color }, style]}>
@@ -58,7 +65,7 @@ export function Photo({ id, sizes, alt, focus, priority, drift = 0, near, style,
               height: '100%',
               display: 'block',
               objectFit: 'cover',
-              objectPosition: focus ?? photo.focus,
+              objectPosition: `${x}% ${y}%`,
               opacity: state === 'ready' ? 1 : 0,
               transform: near ? 'scale(1.05)' : 'scale(1)',
               transition: `opacity .9s ease, transform 1.4s ${ease.out}`,

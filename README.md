@@ -36,11 +36,12 @@ npm test           # trip matching, itinerary, and date logic
 | `src/components/sections/` | One file per homepage section, plus the trip panel |
 | `src/components/layout/` | Header, footer, FAQ panel |
 | `src/components/ui/` | Photographs, type, buttons, fields, overlays, motion |
-| `src/components/ui/WalkThrough.tsx` | The scroll-driven walk down the street |
+| `src/components/ui/Scene.tsx` | The full-screen, scroll-driven scene every section is built from |
+| `src/components/ui/Camera.tsx` | The camera that moves into each photograph |
 | `src/lib/` | Pure logic: matching trips, building itineraries, dates |
 | `src/state/` | In-memory saved trips, wishlist, and collection |
 
-All motion switches off when the visitor prefers reduced motion, and the walk becomes a still photograph.
+All motion switches off when the visitor prefers reduced motion, and each scene becomes a still photograph.
 
 ## Photographs
 
