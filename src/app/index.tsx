@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { Curtain } from '@/components/layout/Curtain';
 import { Header } from '@/components/layout/Header';
 import { Closing } from '@/components/sections/Closing';
 import { Collection } from '@/components/sections/Collection';
@@ -13,11 +12,13 @@ import { Introduction } from '@/components/sections/Introduction';
 import { Journey } from '@/components/sections/Journey';
 import { Planner } from '@/components/sections/Planner';
 import { TripDrawer } from '@/components/sections/TripDrawer';
-import { FilmProvider } from '@/film/Film';
+import { TripSearch } from '@/components/sections/TripSearch';
+import { trackPresses } from '@/lib/press';
 import { scrollToSection, startSmoothScroll, type SectionId } from '@/lib/scroll';
 
 export default function Home() {
   useEffect(startSmoothScroll, []);
+  useEffect(trackPresses, []);
 
   // Honour links that arrive with a section hash, such as /#plan.
   useEffect(() => {
@@ -27,22 +28,20 @@ export default function Home() {
 
   return (
     <View>
-      <FilmProvider first={['hero', 'intro']}>
-        <View id="content" role="main">
-          <Hero />
-          <Introduction />
-          <Discover />
-          <FeaturedTrips />
-          <Journey />
-          <Planner />
-          <HowItWorks />
-          <Collection />
-          <Closing />
-        </View>
-        <Header />
-        <Curtain />
-        <TripDrawer />
-      </FilmProvider>
+      <View id="content" role="main">
+        <Hero />
+        <TripSearch />
+        <Introduction />
+        <Discover />
+        <FeaturedTrips />
+        <Journey />
+        <Planner />
+        <HowItWorks />
+        <Collection />
+        <Closing />
+      </View>
+      <Header />
+      <TripDrawer />
     </View>
   );
 }

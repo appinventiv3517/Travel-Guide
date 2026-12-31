@@ -1,6 +1,7 @@
 import { createContext, use, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import type { CategoryId } from '@/data/categories';
+import { categoryObject } from '@/data/objects';
 import { sampleFinds, sampleWishlist, type Find, type WishlistItem } from '@/data/samples';
 import type { Trip, TripId } from '@/data/trips';
 
@@ -71,7 +72,7 @@ export function CollectorProvider({ children }: { children: ReactNode }) {
       wishlist,
       addWish: (name, itemCategory) => {
         const id = `wish-added-${nextWish.current++}`;
-        setWishlist((current) => [...current, { id, name, category: itemCategory, photo: itemCategory }]);
+        setWishlist((current) => [...current, { id, name, category: itemCategory, object: categoryObject[itemCategory] }]);
       },
       removeWish,
       foundWish: (id) => {

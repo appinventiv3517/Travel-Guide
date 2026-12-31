@@ -10,7 +10,7 @@ import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { scrollToSection } from '@/lib/scroll';
 import { color, css, font } from '@/theme/tokens';
 
-/** Sits on the last shot of the film and signs off with the wordmark across the full width. */
+/** Signs off with the wordmark across the full width. */
 export function Footer() {
   const { isPhone, gutter, width } = useBreakpoint();
   const [faqOpen, setFaqOpen] = useState(false);

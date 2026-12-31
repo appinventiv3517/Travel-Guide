@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { categories } from '../src/data/categories.ts';
+import { categoryObject } from '../src/data/objects.ts';
 import { sampleWishlist } from '../src/data/samples.ts';
 import { formatRange, monthGrid, pickDay } from '../src/lib/dates.ts';
 import { getTrip } from '../src/data/trips.ts';
@@ -45,7 +46,7 @@ test('an itinerary groups wishlist items by kind and puts good matches first', (
 });
 
 test('an itinerary always has a time for every stop, with or without a wishlist', () => {
-  const everything = categories.map(({ id, label }) => ({ id, name: label, category: id, photo: id }));
+  const everything = categories.map(({ id, label }) => ({ id, name: label, category: id, object: categoryObject[id] }));
   for (const list of [[], everything]) {
     const { stops } = buildItinerary(getTrip('paris'), list);
     assert.ok(stops.length >= 3);

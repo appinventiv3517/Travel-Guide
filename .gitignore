@@ -42,3 +42,4 @@ yarn-error.*
 
 # Licensed Adobe Stock photographs. Do not publish them as files in a public repository.
 /public/photos/
+/public/objects/

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 
 import { RoundButton } from '@/components/ui/Controls';
-import { lastPress } from '@/film/Film';
+import { lastPress } from '@/lib/press';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { holdPage } from '@/lib/scroll';

@@ -6,6 +6,9 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 let lenis: Lenis | null = null;
 
+/** True from a jump to a section until the visitor scrolls on their own again. */
+export const travel = { jumped: false };
+
 /** Gives wheel scrolling some weight. Touch, keyboard, and reduced motion keep the browser's own scrolling. */
 export function startSmoothScroll(): () => void {
   if (calm()) return () => {};
@@ -31,6 +34,7 @@ export function holdPage(): () => void {
 }
 
 export function scrollToY(top: number, instant = false) {
+  travel.jumped = true;
   if (lenis && !instant) lenis.scrollTo(top, { duration: 1.6, easing: (t) => 1 - Math.pow(1 - t, 4) });
   else window.scrollTo({ top, behavior: 'instant' });
 }

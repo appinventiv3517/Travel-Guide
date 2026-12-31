@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Button } from '@/components/ui/Controls';
 import { Reveal } from '@/components/ui/Motion';
-import { Orb } from '@/components/ui/Orb';
 import { Overlay } from '@/components/ui/Overlay';
 import { Photo } from '@/components/ui/Photo';
 import { useToast } from '@/components/ui/Toast';
@@ -12,7 +12,7 @@ import { getTrip } from '@/data/trips';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { scrollToSection } from '@/lib/scroll';
 import { savedFromTrip, useCollector } from '@/state/CollectorContext';
-import { color } from '@/theme/tokens';
+import { color, font } from '@/theme/tokens';
 
 export function TripDrawer() {
   const { isPhone, gutter } = useBreakpoint();
@@ -50,7 +50,7 @@ export function TripDrawer() {
     >
       <View style={{ paddingHorizontal: gutter, paddingTop: isPhone ? 36 : 104, paddingBottom: 56, gap: isPhone ? 40 : 60 }}>
         <View style={{ gap: 20 }}>
-          <Title id="drawer-title" level={2} size="large" lines={[trip.city]} rise={open ? 'shown' : 'hidden'} wait={420} style={{ fontSize: isPhone ? 76 : 128, lineHeight: isPhone ? 76 : 122 }} />
+          <Title id="drawer-title" level={2} size="large" lines={[trip.city]} rise={open ? 'shown' : 'hidden'} wait={420} style={{ fontFamily: font.tall, fontSize: isPhone ? 120 : 230, lineHeight: isPhone ? 108 : 204, letterSpacing: 0, paddingBottom: isPhone ? 12 : 26 }} />
           <Reveal show={open} delay={600}><Title level={3} size="small" lines={[`${trip.theme}. ${trip.length}.`]} /></Reveal>
           <Reveal show={open} delay={680}><Body large style={{ maxWidth: 520 }}>{trip.copy}</Body></Reveal>
           <Label>{`Suits ${trip.categories.map((id) => categoryLabel(id).toLowerCase()).join(', ')}. Sample trip: every stop below is fictional, not a real shop or event.`}</Label>
@@ -71,15 +71,14 @@ export function TripDrawer() {
           </View>
         ))}
         <View style={{ flexDirection: 'row', gap: 14 }}>
-          <Orb
-            solid={!saved}
+          <Button
+            variant={saved ? 'lineLight' : 'ivory'}
             on={saved}
-            size={isPhone ? 126 : 150}
             label={saved ? 'Saved' : 'Save this trip'}
             hint={saved ? `Remove ${trip.city} from saved trips` : `Save ${trip.city}`}
             onPress={() => toast(toggleSaved(entry) ? `${trip.city} saved to your collection` : `${trip.city} removed from your saved trips`)}
           />
-          <Orb size={isPhone ? 126 : 150} label="Plan around it" onPress={plan} />
+          <Button variant="lineLight" label="Plan around it" onPress={plan} />
         </View>
       </View>
     </Overlay>

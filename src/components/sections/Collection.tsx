@@ -1,128 +1,196 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Button, TextLink } from '@/components/ui/Controls';
+import { Cutout } from '@/components/ui/Cutout';
 import { Reveal } from '@/components/ui/Motion';
 import { Photo } from '@/components/ui/Photo';
-import { Act, Scene, useAct } from '@/components/ui/Scene';
 import { useToast } from '@/components/ui/Toast';
-import { Body, Label, Title, useTitleSize } from '@/components/ui/Type';
+import { Body, Label, Title } from '@/components/ui/Type';
 import { brand } from '@/config/brand';
 import { categoryLabel } from '@/data/categories';
+import { objects, objectUrl } from '@/data/objects';
 import type { Find } from '@/data/samples';
 import { getTrip } from '@/data/trips';
-import { lastPress } from '@/film/Film';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { scrollToSection } from '@/lib/scroll';
 import { useCollector } from '@/state/CollectorContext';
-import { color, css, ease, font } from '@/theme/tokens';
+import { color, css, ease } from '@/theme/tokens';
 
-/** An index of finds in headline type. Pointing at one puts it on the film; pressing it opens its story. */
+/** Resting places in the tray: centre across and down in percent, longer side as a share of its height, and a tilt. */
+type Place = [x: number, y: number, size: number, tilt: number];
+const wide: Place[] = [
+  [16, 38, 0.6, -10], [46, 30, 0.46, 3], [80, 27, 0.42, 7], [80, 74, 0.42, -5], [50, 75, 0.4, 10],
+  [20, 80, 0.32, -8], [65, 52, 0.26, 14], [35, 58, 0.26, -14], [93, 50, 0.24, 6], [6, 64, 0.24, 9],
+];
+const narrow: Place[] = [
+  [25, 20, 0.34, -10], [70, 17, 0.25, 3], [66, 45, 0.25, 7], [27, 52, 0.23, -5], [70, 74, 0.25, 10],
+  [26, 80, 0.23, -8], [48, 33, 0.15, 14], [48, 63, 0.15, -14], [90, 31, 0.14, 6], [10, 65, 0.14, 9],
+];
+
+const magnify = 2.3;
+const glass = 190;
+
+/** A velvet tray. Found things lie in it; things still wanted leave their outline. */
 export function Collection() {
-  const { isPhone, gutter } = useBreakpoint();
-  const { finds } = useCollector();
+  const { isPhone, isDesktop, height, gutter } = useBreakpoint();
+  const { finds, toggleFound } = useCollector();
+  const toast = useToast();
   const [pickedId, setPickedId] = useState(finds[0].id);
-  const [preview, setPreview] = useState<string | null>(null);
-  const intent = useRef<ReturnType<typeof setTimeout>>(undefined);
   // Something just moved in from the wishlist takes the spotlight.
   const [newest, setNewest] = useState(finds[0].id);
   if (finds[0].id !== newest) {
     setNewest(finds[0].id);
     setPickedId(finds[0].id);
   }
-  const onFilm = finds.find((find) => find.id === (preview ?? pickedId)) ?? finds[0];
+  // Things keep the place they were first given, whatever joins them later.
+  const [seats] = useState(() => new Map(finds.map(({ id }, index) => [id, index])));
+  for (const { id } of finds) if (!seats.has(id)) seats.set(id, seats.size);
+  const seatOf = (find: Find) => (seats.get(find.id) ?? 0) % wide.length;
+
+  const picked = finds.find((find) => find.id === pickedId) ?? finds[0];
   const found = finds.filter((find) => find.found).length;
-
-  useEffect(() => () => clearTimeout(intent.current), []);
-
-  const point = (id: string | null, at?: [number, number]) => {
-    clearTimeout(intent.current);
-    // Wait for the pointer to settle, so sweeping across the list does not flicker.
-    intent.current = setTimeout(() => {
-      if (at) lastPress.at = at;
-      setPreview(id);
-    }, 160);
-  };
+  const depth = isPhone ? 560 : Math.min(640, Math.max(460, height * 0.68));
 
   return (
-    <Scene id="collection" labelledBy="collection-title" photo={onFilm.photo} tone={{ bottom: 0.55, top: 0.35, flat: 0.2 }} dim={0.42}>
-      <Act length={1.25} clears><Heading /></Act>
-      <View style={css({ paddingHorizontal: gutter, paddingTop: '10svh', paddingBottom: '24svh', gap: isPhone ? 80 : 130 })}>
-        <View>
-          <View role="status" style={{ paddingBottom: 18 }}>
-            <Label tint={color.ivory} style={{ fontSize: 17 }}>{`${found} found, ${finds.length - found} still saved for later`}</Label>
+    <View id="collection" role="region" aria-labelledby="collection-title" dataSet={{ ground: 'dark', tone: 'dark' }} style={{ backgroundColor: color.velvet, paddingHorizontal: gutter, paddingTop: isPhone ? 96 : 120, paddingBottom: isPhone ? 80 : 120, gap: isPhone ? 32 : 48 }}>
+      <View style={{ flexDirection: isDesktop ? 'row' : 'column', justifyContent: 'space-between', alignItems: isDesktop ? 'flex-end' : 'flex-start', gap: 20 }}>
+        <Title id="collection-title" level={2} size="large" lines={['Remember where', 'you found it.']} rise />
+        <Body large tint={color.sand} style={{ maxWidth: 360 }}>Save the places and pieces you want to remember after the trip.</Body>
+      </View>
+
+      <View style={{ flexDirection: isDesktop ? 'row' : 'column', gap: isDesktop ? 48 : 28 }}>
+        <Tray finds={finds} seatOf={seatOf} places={isPhone ? narrow : wide} depth={depth} pickedId={picked.id} onPick={setPickedId} />
+
+        <View style={{ width: isDesktop ? 320 : '100%', justifyContent: 'space-between', gap: 28 }}>
+          <View role="status"><Label tint={color.accent}>{`${found} found, ${finds.length - found} still to find`}</Label></View>
+          <View aria-live="polite">
+            <Reveal key={picked.id} show from="below" duration={700} style={{ gap: 14 }}>
+              <Title level={3} size="medium" lines={[picked.name]} />
+              <Label>{`${categoryLabel(picked.category)}, ${getTrip(picked.tripId).city} sample trip`}</Label>
+              <Body large tint={color.ivory}>{picked.note}</Body>
+              <Button
+                label={picked.found ? 'Not found after all' : 'Mark as found'}
+                variant={picked.found ? 'lineLight' : 'ivory'}
+                hint={`${picked.found ? 'Not found after all' : 'Mark as found'}: ${picked.name}`}
+                style={{ marginTop: 8 }}
+                onPress={() => {
+                  toggleFound(picked.id);
+                  toast(picked.found ? `${picked.name} is back on the hunt` : `${picked.name} marked as found`);
+                }}
+              />
+            </Reveal>
           </View>
-          <View role="list" onPointerLeave={() => point(null)} style={{ borderBottomWidth: 1, borderColor: color.lineLight }}>
-            {finds.map((find) => (
-              <View key={find.id} role="listitem">
-                <Entry find={find} open={find.id === pickedId} lit={find.id === onFilm.id} onPoint={(at) => point(find.id, at)} onPress={() => setPickedId(find.id)} />
-              </View>
-            ))}
-          </View>
-          <Label style={{ marginTop: 22, maxWidth: 560 }}>
+          <Label style={{ fontSize: 14, lineHeight: 20 }}>
             {`${brand.name} helps you discover and organize finds. It does not verify authenticity or appraise value. These entries are samples.`}
           </Label>
         </View>
-        <SavedTrips />
       </View>
-    </Scene>
+      <SavedTrips />
+    </View>
   );
 }
 
-function Heading() {
-  const { stage } = useAct();
-  return (
-    <>
-      <View />
-      <Title id="collection-title" level={2} size="giant" split lines={['Remember', 'where you', 'found it.']} rise={stage} />
-      <Reveal show={stage === 'shown'} delay={320}><Body large tint={color.ivory}>Save the places and pieces you want to remember after the trip.</Body></Reveal>
-    </>
-  );
-}
+type TrayProps = { finds: Find[]; seatOf: (find: Find) => number; places: Place[]; depth: number; pickedId: string; onPick: (id: string) => void };
 
-function Entry({ find, open, lit, onPoint, onPress }: { find: Find; open: boolean; lit: boolean; onPoint: (at: [number, number]) => void; onPress: () => void }) {
-  const { isPhone } = useBreakpoint();
-  const { toggleFound } = useCollector();
-  const toast = useToast();
-  const type = useTitleSize('large');
+function Tray({ finds, seatOf, places, depth, pickedId, onPick }: TrayProps) {
+  const { isDesktop } = useBreakpoint();
+  const lens = useRef<HTMLDivElement>(null);
+  const lensImage = useRef<HTMLImageElement>(null);
+  const moved = useRef(new Map<string, [number, number]>());
+  const drag = useRef<{ id: string; x: number; y: number; from: [number, number]; far: boolean } | null>(null);
+  const [order, setOrder] = useState<string[]>([]);
+
+  const putAway = () => {
+    if (lens.current) lens.current.style.transform = 'translate(-50%, -50%) scale(0)';
+  };
+
+  /** Holds the glass over whatever part of the object the pointer is on. */
+  const inspect = (event: ReactPointerEvent<HTMLButtonElement>, find: Find, tilt: number) => {
+    const image = event.currentTarget.querySelector('img');
+    const tray = event.currentTarget.parentElement?.getBoundingClientRect();
+    if (event.pointerType !== 'mouse' || !find.found || !image || !tray || !lens.current || !lensImage.current) return putAway();
+    const box = event.currentTarget.getBoundingClientRect();
+    const across = (box.left + box.width / 2 - event.clientX) * magnify;
+    const down = (box.top + box.height / 2 - event.clientY) * magnify;
+    const picture = lensImage.current;
+    if (!picture.src.endsWith(objectUrl(find.object))) picture.src = objectUrl(find.object);
+    picture.style.width = `${image.offsetWidth * magnify}px`;
+    picture.style.transform = `translate(-50%, -50%) translate(${across}px, ${down}px) rotate(${tilt}deg)`;
+    lens.current.style.left = `${event.clientX - tray.left}px`;
+    lens.current.style.top = `${event.clientY - tray.top}px`;
+    lens.current.style.transform = 'translate(-50%, -50%) scale(1)';
+  };
+
+  const shift = (element: HTMLElement, [x, y]: [number, number], tilt: number) => {
+    element.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) rotate(${tilt}deg)`;
+  };
+
   return (
-    <View style={{ borderTopWidth: 1, borderColor: color.lineLight }}>
-      <Pressable
-        role="button"
-        aria-expanded={open}
-        aria-label={`${find.name}, ${find.found ? 'found' : 'saved for later'}`}
-        onPointerEnter={(event) => {
-          const { pointerType, clientX, clientY } = event.nativeEvent as unknown as PointerEvent;
-          if (pointerType === 'mouse') onPoint([clientX / window.innerWidth, clientY / window.innerHeight]);
-        }}
-        onPress={onPress}
-      >
-        <View style={[styles.row, { paddingVertical: isPhone ? 14 : 16 }]}>
-          <Text style={[{ flex: 1, fontFamily: font.medium, ...type, color: color.ivory, textAlign: 'left' }, css({ opacity: lit ? 1 : 0.46, transform: lit && !isPhone ? 'translateX(.18em)' : 'none', transition: `opacity .5s, transform .8s ${ease.out}` })]}>
-            {find.name}
-          </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-            <View style={css({ width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: find.found ? color.accent : color.sand, backgroundColor: find.found ? color.accent : 'transparent', transition: 'background-color .5s' })} />
-            <Label tint={color.ivory}>{find.found ? 'Found' : 'Saved'}</Label>
-          </View>
-        </View>
-      </Pressable>
-      {open ? (
-        <Reveal show duration={800} style={{ flexDirection: isPhone ? 'column' : 'row', justifyContent: 'space-between', alignItems: isPhone ? 'flex-start' : 'flex-end', gap: 22, paddingBottom: 28 }}>
-          <View style={{ gap: 8, flexShrink: 1 }}>
-            <Title level={3} size="small" lines={[find.note]} style={{ maxWidth: 620 }} />
-            <Label>{`${categoryLabel(find.category)}, ${getTrip(find.tripId).city} sample trip`}</Label>
-          </View>
-          <Button
-            label={find.found ? 'Move back to saved' : 'Mark as found'}
-            variant={find.found ? 'lineLight' : 'ivory'}
-            hint={`${find.found ? 'Move back to saved' : 'Mark as found'}: ${find.name}`}
-            onPress={() => {
-              toggleFound(find.id);
-              toast(find.found ? `${find.name} moved back to saved` : `${find.name} marked as found`);
+    <View role="group" aria-label="Your finds" style={css({ flex: isDesktop ? 1 : undefined, height: depth, borderRadius: 14, overflow: 'hidden', backgroundImage: 'radial-gradient(ellipse at 30% 10%, #3F6154, #2B463C 45%, #1C2F28)', boxShadow: 'inset 0 0 0 1px rgba(196,162,98,.5), inset 0 0 0 9px #17241F, inset 0 0 0 10px rgba(196,162,98,.3), inset 0 30px 60px rgba(0,0,0,.45)' })}>
+      {finds.map((find) => {
+        const [x, y, size, tilt] = places[seatOf(find)];
+        const { width, height } = objects[find.object];
+        const reach = Math.min(size * depth, isDesktop ? 460 : 9999) * (height / width > 1.5 ? 1 : 0.94);
+        const lifted = order.indexOf(find.id);
+        return (
+          <button
+            key={find.id}
+            type="button"
+            aria-pressed={find.id === pickedId}
+            aria-label={`${find.name}, ${find.found ? 'found' : 'still to find'}`}
+            onClick={() => {
+              // A drag that ends here is not a press.
+              if (drag.current?.far) return;
+              onPick(find.id);
             }}
-          />
-        </Reveal>
-      ) : null}
+            onPointerDown={(event) => {
+              drag.current = { id: find.id, x: event.clientX, y: event.clientY, from: moved.current.get(find.id) ?? [0, 0], far: false };
+              if (event.pointerType !== 'mouse' || !find.found) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              setOrder((now) => [...now.filter((id) => id !== find.id), find.id]);
+            }}
+            onPointerMove={(event) => {
+              const held = drag.current;
+              if (event.buttons === 1 && held?.id === find.id && find.found && event.pointerType === 'mouse') {
+                const by: [number, number] = [event.clientX - held.x, event.clientY - held.y];
+                if (!held.far && Math.hypot(...by) < 6) return;
+                held.far = true;
+                const tray = event.currentTarget.parentElement as HTMLElement;
+                // Keep its middle inside the tray.
+                const next: [number, number] = [held.from[0] + by[0], held.from[1] + by[1]];
+                next[0] = Math.min(tray.clientWidth * (1 - x / 100) - 40, Math.max(40 - tray.clientWidth * (x / 100), next[0]));
+                next[1] = Math.min(tray.clientHeight * (1 - y / 100) - 40, Math.max(40 - tray.clientHeight * (y / 100), next[1]));
+                moved.current.set(find.id, next);
+                event.currentTarget.style.transition = 'none';
+                shift(event.currentTarget, next, tilt);
+                putAway();
+                return;
+              }
+              inspect(event, find, tilt);
+            }}
+            onPointerLeave={putAway}
+            style={{
+              position: 'absolute', left: `${x}%`, top: `${y}%`, zIndex: 1 + lifted + (find.found ? 1 : 0), padding: 0, border: 0, background: 'none', borderRadius: 8, cursor: find.found ? 'grab' : 'pointer', touchAction: 'pan-y',
+              transform: `translate(-50%, -50%) translate(${(moved.current.get(find.id) ?? [0, 0])[0]}px, ${(moved.current.get(find.id) ?? [0, 0])[1]}px) rotate(${tilt}deg)`,
+              transition: `transform .6s ${ease.out}`,
+            }}
+          >
+            <Cutout id={find.object} size={`${Math.round(reach)}px`} ghost={!find.found} shadow={find.id === pickedId ? 'drop-shadow(0 26px 20px rgba(0,0,0,.6))' : 'drop-shadow(0 12px 10px rgba(0,0,0,.5))'} style={{ transform: find.id === pickedId ? 'scale(1.05)' : 'none', transition: `transform .7s ${ease.out}, filter 1.1s ${ease.out}` }} />
+          </button>
+        );
+      })}
+      <div
+        ref={lens}
+        aria-hidden
+        style={{
+          position: 'absolute', zIndex: 60, width: glass, height: glass, borderRadius: '50%', overflow: 'hidden', pointerEvents: 'none', background: '#2B463C', transform: 'translate(-50%, -50%) scale(0)', transition: `transform .35s ${ease.out}`,
+          boxShadow: '0 0 0 3px #C4A262, 0 0 0 4px rgba(20,18,15,.5), 0 24px 40px rgba(0,0,0,.5)',
+        }}
+      >
+        <img ref={lensImage} alt="" style={{ position: 'absolute', left: '50%', top: '50%', maxWidth: 'none' }} />
+        <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', boxShadow: 'inset 0 10px 24px rgba(255,255,255,.28), inset 0 -12px 26px rgba(0,0,0,.4)' }} />
+      </div>
     </View>
   );
 }
@@ -132,25 +200,27 @@ function SavedTrips() {
   const { saved, toggleSaved, setOpenTripId } = useCollector();
   const toast = useToast();
   return (
-    <View role="region" aria-labelledby="saved-title">
-      <Title id="saved-title" level={3} size="large" lines={['Saved trips']} rise />
+    <View role="region" aria-labelledby="saved-title" style={[styles.saved, { flexDirection: isPhone ? 'column' : 'row' }]}>
+      <Title id="saved-title" level={3} size="small" lines={['Saved trips']} style={{ width: isPhone ? undefined : 190 }} />
       {saved.length === 0 ? (
-        <Body large style={{ marginTop: 14 }}>None yet. Save a trip from anywhere on this page and it will be kept here.</Body>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 20 }}>
+          <Body>None yet. Save a trip and it will be kept here.</Body>
+          <TextLink label="Browse trips" tint={color.ivory} onPress={() => scrollToSection('trips')} style={{ alignSelf: 'center' }} />
+        </View>
       ) : (
-        <View role="list" style={{ marginTop: 26, borderBottomWidth: 1, borderColor: color.lineLight }}>
+        <View role="list" style={{ flex: isPhone ? undefined : 1, flexDirection: isPhone ? 'column' : 'row', flexWrap: 'wrap', columnGap: 40, rowGap: 20 }}>
           {saved.map((trip) => (
             <View key={trip.id} role="listitem">
-              <Reveal from="left" show>
-                <View style={[styles.row, styles.trip, isPhone && { flexWrap: 'wrap' }]}>
-                  <Photo id={trip.tripId} sizes="160px" alt="" style={{ width: isPhone ? 72 : 150, height: isPhone ? 72 : 92 }} />
-                  <View style={{ flex: 1, minWidth: 180, gap: 2 }}>
-                    <Title level={3} size="small" lines={[trip.title]} />
-                    <Label>{trip.detail}</Label>
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 24 }}>
-                    <TextLink label="View" tint={color.ivory} hint={`View ${trip.title}`} onPress={() => setOpenTripId(trip.tripId)} />
+              <Reveal from="left" show style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+                <Photo id={trip.tripId} sizes="80px" alt="" style={{ width: 76, height: 96, borderRadius: 3 }} />
+                <View style={{ maxWidth: 260 }}>
+                  <Body tint={color.ivory}>{trip.title}</Body>
+                  <Label>{trip.detail}</Label>
+                  <View style={{ flexDirection: 'row', gap: 18 }}>
+                    <TextLink label="View" size={15} tint={color.ivory} hint={`View ${trip.title}`} onPress={() => setOpenTripId(trip.tripId)} />
                     <TextLink
                       label="Remove"
+                      size={15}
                       tint={color.sand}
                       hint={`Remove ${trip.title}`}
                       onPress={() => {
@@ -170,6 +240,5 @@ function SavedTrips() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  trip: { paddingVertical: 16, borderTopWidth: 1, borderColor: color.lineLight },
+  saved: { gap: 24, paddingTop: 28, borderTopWidth: 1, borderColor: color.lineLight },
 });

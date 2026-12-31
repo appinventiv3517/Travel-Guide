@@ -12,11 +12,18 @@ export const color = {
   lineDark: 'rgba(20, 18, 15, 0.16)',
   lineLight: 'rgba(243, 238, 228, 0.2)',
   danger: '#9A2E1F',
+  /** Grounds borrowed from the objects themselves. Each belongs to one place on the page. */
+  brass: '#C4A262',
+  oxblood: '#5A1F1B',
+  slate: '#27353C',
+  velvet: '#1D2E28',
 } as const;
 
 export const font = {
   regular: 'SchibstedGrotesk_400Regular',
   medium: 'SchibstedGrotesk_500Medium',
+  /** Tall poster lettering, for the hero, city names, and numerals only. */
+  tall: 'LeagueGothic_400Regular',
 } as const;
 
 export const ease = {
@@ -25,8 +32,6 @@ export const ease = {
 } as const;
 
 export const radius = 3;
-export const pageMax = 1320;
-export const headerHeight = 72;
 
 /** Browser-only CSS (clip paths, svh units, filters) that React Native's style types do not list. */
 export const css = (style: Record<string, unknown>) => style as object;

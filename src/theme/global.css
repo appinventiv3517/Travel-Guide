@@ -49,11 +49,43 @@ p { text-wrap: pretty; }
 :is(a, button):hover > [data-cq='link'], :is(a, button):focus-visible > [data-cq='link'] { animation: cq-ink 0.8s cubic-bezier(0.16, 1, 0.3, 1); background-size: 100% 1px; }
 @keyframes cq-ink { 0% { background-size: 0 1px; } }
 
-@keyframes cq-rise { from { transform: translateY(150%); } }
 @keyframes cq-turn { to { transform: rotate(360deg); } }
 
-[data-cq='rail'] { scrollbar-width: none; }
-[data-cq='rail']::-webkit-scrollbar { display: none; }
+/* The hero opens out of a small window in the page. */
+[data-cq='opening'] { clip-path: inset(34% 38%); }
+[data-cq='opening'][data-ready='yes'] { clip-path: inset(0); transition: clip-path 1.5s cubic-bezier(0.7, 0, 0.2, 1); }
+
+/* Trip photographs are drawn up like blinds. */
+[data-cq='print'] { clip-path: inset(100% 0 0); }
+[data-cq='print'][data-shown='yes'] { clip-path: inset(0); transition: clip-path 1.3s cubic-bezier(0.7, 0, 0.2, 1) var(--late, 0ms); }
+
+/* The planner: things drop onto the shelf, and the route draws itself past each stop. */
+[data-cq='land'] { animation: cq-land 0.8s cubic-bezier(0.34, 1.4, 0.5, 1) backwards; }
+@keyframes cq-land { from { transform: translateY(-70px) rotate(-9deg); opacity: 0; } }
+[data-cq='route'] { animation: cq-draw 1.8s cubic-bezier(0.5, 0, 0.2, 1) backwards; }
+@keyframes cq-draw { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
+[data-cq='stop'] { animation: cq-arrive 0.6s cubic-bezier(0.34, 1.4, 0.5, 1) var(--late) backwards; }
+@keyframes cq-arrive { from { transform: translateY(16px) scale(0.4); opacity: 0; } }
+
+/* Both lines of the hero drift sideways, at their own pace. */
+[data-cq='run'] > * > span:first-child { transform: translateX(calc(var(--run, 0) * 46vw)); }
+[data-cq='run'] > * > span:last-child { transform: translateX(calc(var(--run, 0) * 24vw)); }
+
+/* Reached by keyboard while tucked away, the header comes back. */
+[data-cq='header']:focus-within { transform: none !important; }
+
+/* Photographs that open up inside a sentence. */
+[data-cq='find'] {
+  display: inline-block;
+  width: 0;
+  height: 0.74em;
+  overflow: hidden;
+  vertical-align: -0.06em;
+  border-radius: 0.09em;
+  transition: width 1.4s cubic-bezier(0.7, 0, 0.2, 1) 0.25s;
+}
+[data-shown='yes'] > span > [data-cq='find'] { width: var(--wide); }
+[data-cq='find'] > img { width: 100%; height: 100%; min-width: var(--wide); object-fit: cover; display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -64,4 +96,5 @@ p { text-wrap: pretty; }
     scroll-behavior: auto !important;
   }
   [data-cq='word'] > span { transform: none; }
+  [data-cq='opening'], [data-cq='print'] { clip-path: none; }
 }

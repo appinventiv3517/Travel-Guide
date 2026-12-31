@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, type HostInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { TextLink } from '@/components/ui/Controls';
+import { Button, TextLink } from '@/components/ui/Controls';
 import { Reveal, smooth } from '@/components/ui/Motion';
-import { Orb } from '@/components/ui/Orb';
 import { brand } from '@/config/brand';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useGround } from '@/hooks/useGround';
 import { holdPage, scrollToSection, type SectionId } from '@/lib/scroll';
+import { useCollector } from '@/state/CollectorContext';
 import { color, css, ease, font } from '@/theme/tokens';
 
 export const navLinks: { label: string; target: SectionId }[] = [
@@ -16,11 +17,11 @@ export const navLinks: { label: string; target: SectionId }[] = [
   { label: 'My collection', target: 'collection' },
 ];
 
-function MenuBars({ open }: { open: boolean }) {
+function MenuBars({ open, tint }: { open: boolean; tint: string }) {
   const bar = (y: number, rotate: string) => (
     <Animated.View
       style={{
-        position: 'absolute', width: 28, height: 2, backgroundColor: color.ivory,
+        position: 'absolute', width: 28, height: 2, backgroundColor: tint,
         transform: [{ translateY: y }, { rotate }],
         transitionProperty: 'transform', transitionDuration: 520, transitionTimingFunction: smooth,
       }}
@@ -34,13 +35,17 @@ function MenuBars({ open }: { open: boolean }) {
   );
 }
 
-/** Bare text over the film, with a soft shadow above it instead of a bar. */
+/** Takes its colour from whatever is behind it, steps aside while the visitor scrolls on, and returns on the way back up. */
 export function Header() {
-  const { width, gutter } = useBreakpoint();
+  const { width, gutter, isPhone } = useBreakpoint();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HostInstance>(null);
   const compact = width < 860;
   const open = menuOpen && compact;
+  const { ground, top, tucked } = useGround();
+  const { finds, saved } = useCollector();
+  const tint = open || ground === 'dark' ? color.ivory : color.ink;
+  const kept = finds.filter((find) => find.found).length + saved.length;
 
   // While the menu covers the page, nothing behind it can be reached.
   useEffect(() => {
@@ -86,14 +91,17 @@ export function Header() {
             </Reveal>
           ))}
         </View>
-        <Reveal show={open} delay={600} style={{ alignSelf: 'flex-end' }}><Orb solid label="Start exploring" onPress={() => go('trips')} /></Reveal>
+        <Reveal show={open} delay={600}><Button wide label="Start exploring" onPress={() => go('trips')} /></Reveal>
       </View>
 
-      <View aria-hidden style={css({ position: 'fixed', top: 0, left: 0, right: 0, height: 150, zIndex: 47, pointerEvents: 'none', backgroundImage: 'linear-gradient(rgba(20,18,15,.78), rgba(20,18,15,.5) 40%, rgba(20,18,15,0))' })} />
       <View
         role="banner"
-        dataSet={{ tone: 'dark' }}
-        style={css({ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, height: 84, paddingHorizontal: gutter, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'none' })}
+        dataSet={{ tone: open ? 'dark' : ground, cq: 'header' }}
+        style={css({
+          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, height: isPhone ? 68 : 76, paddingHorizontal: gutter, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+          backgroundColor: top || open ? 'transparent' : ground === 'dark' ? 'rgba(20,18,15,.72)' : 'rgba(250,247,240,.86)', backdropFilter: top || open ? 'none' : 'blur(16px)',
+          transform: tucked && !open ? 'translateY(-100%)' : 'none', transition: `transform .6s ${ease.out}, background-color .5s`,
+        })}
       >
         <Pressable
           role="link"
@@ -103,9 +111,9 @@ export function Header() {
             (event as unknown as { preventDefault?: () => void }).preventDefault?.();
             go('top');
           }}
-          style={{ minHeight: 44, justifyContent: 'center', pointerEvents: 'auto' }}
+          style={{ minHeight: 44, justifyContent: 'center'}}
         >
-          <Text style={{ fontFamily: font.medium, fontSize: 24, lineHeight: 30, letterSpacing: -1, color: color.ivory }}>{brand.name}</Text>
+          <Text style={{ fontFamily: font.medium, fontSize: 24, lineHeight: 30, letterSpacing: -1, color: tint }}>{brand.name}</Text>
         </Pressable>
         {compact ? (
           <Pressable
@@ -115,18 +123,21 @@ export function Header() {
             aria-expanded={open}
             aria-controls="site-menu"
             onPress={() => setMenuOpen(!open)}
-            style={{ marginRight: -10, pointerEvents: 'auto' }}
+            style={{ marginRight: -10}}
           >
-            <MenuBars open={open} />
+            <MenuBars open={open} tint={tint} />
           </Pressable>
         ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 34, pointerEvents: 'auto' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 34}}>
             <View role="navigation" aria-label="Main" style={{ flexDirection: 'row', gap: 30 }}>
               {navLinks.map((link) => (
-                <TextLink key={link.target} label={link.label} href={`#${link.target}`} quiet tint={color.ivory} onPress={() => go(link.target)} />
+                <View key={link.target} style={{ flexDirection: 'row' }}>
+                  <TextLink label={link.label} href={`#${link.target}`} quiet tint={tint} onPress={() => go(link.target)} />
+                  {link.target === 'collection' ? <Text role="status" aria-label={`${kept} kept`} style={{ fontFamily: font.medium, fontSize: 12, lineHeight: 16, marginLeft: 4, marginTop: 9, color: tint }}>{kept}</Text> : null}
+                </View>
               ))}
             </View>
-            <TextLink label="Start exploring" tint={color.ivory} onPress={() => go('trips')} />
+            <Button small label="Start exploring" variant={ground === 'dark' ? 'ivory' : 'ink'} onPress={() => go('trips')} />
           </View>
         )}
       </View>
