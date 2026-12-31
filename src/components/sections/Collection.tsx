@@ -94,7 +94,9 @@ export function Collection() {
 type TrayProps = { finds: Find[]; seatOf: (find: Find) => number; places: Place[]; depth: number; pickedId: string; onPick: (id: string) => void };
 
 function Tray({ finds, seatOf, places, depth, pickedId, onPick }: TrayProps) {
-  const { isDesktop } = useBreakpoint();
+  const { width: page, isPhone, isDesktop, gutter } = useBreakpoint();
+  // In a narrow tray the things shrink with it, so they do not pile up.
+  const room = isPhone ? depth : Math.min(depth, (page - gutter * 2 - (isDesktop ? 368 : 0)) * 0.7);
   const lens = useRef<HTMLDivElement>(null);
   const lensImage = useRef<HTMLImageElement>(null);
   const moved = useRef(new Map<string, [number, number]>());
@@ -131,7 +133,7 @@ function Tray({ finds, seatOf, places, depth, pickedId, onPick }: TrayProps) {
       {finds.map((find) => {
         const [x, y, size, tilt] = places[seatOf(find)];
         const { width, height } = objects[find.object];
-        const reach = Math.min(size * depth, isDesktop ? 460 : 9999) * (height / width > 1.5 ? 1 : 0.94);
+        const reach = size * room * (height / width > 1.5 ? 1 : 0.94);
         const lifted = order.indexOf(find.id);
         return (
           <button

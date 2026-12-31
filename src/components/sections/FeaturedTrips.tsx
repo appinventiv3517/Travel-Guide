@@ -19,7 +19,7 @@ import { color, css, ease, font, radius } from '@/theme/tokens';
 const posters: Partial<Record<PhotoId, { lines: string[]; size: string; top: string; focus: string; front?: string }>> = {
   tokyo: { lines: ['Tokyo'], size: 'min(54cqw, 40cqh)', top: '9%', focus: '51% 50%', front: '/photos/tokyo-front-1600.webp' },
   paris: { lines: ['Paris'], size: 'min(54cqw, 42cqh)', top: '3%', focus: '46% 50%', front: '/photos/paris-front-1600.webp' },
-  'new-york': { lines: ['New', 'York'], size: 'min(58cqw, 30cqh)', top: '33%', focus: '50% 40%' },
+  'new-york': { lines: ['New', 'York'], size: 'min(58cqw, 30cqh)', top: '28%', focus: '50% 40%' },
 };
 
 /** Three tall prints on a gallery wall, hung at different heights. */
@@ -119,7 +119,7 @@ function Poster({ trip, index, present, alone }: { trip: Trip; index: number; pr
                     {look?.lines.map((text) => <span key={text} style={{ display: 'block' }}>{text}</span>)}
                   </span>
                   {look?.front ? <span style={zoom}>{picture(true)}</span> : null}
-                  <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(20,18,15,.72), rgba(20,18,15,0) 34%)' }} />
+                  <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(20,18,15,.78), rgba(20,18,15,0) 26%)' }} />
                   <span style={{ position: 'absolute', left: 22, right: 22, bottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: color.ivory, fontFamily: font.medium, fontSize: 18 }}>
                     View trip
                     <span style={{ display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: 22, background: near ? color.accent : 'rgba(243,238,228,.16)', transform: near ? 'translateX(0)' : 'translateX(-4px)', transition: 'background .4s, transform .6s' }}>

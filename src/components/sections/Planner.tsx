@@ -65,12 +65,12 @@ export function Planner() {
 
 /** Four narrow windows. The chosen one opens. */
 function Cities() {
-  const { isPhone, isDesktop } = useBreakpoint();
+  const { isPhone, isDesktop, width } = useBreakpoint();
   const { plannedTripId, setPlannedTripId } = useCollector();
   return (
     <View style={{ gap: 10 }}>
       <Label id="plan-destination" tint={color.stone}>Destination</Label>
-      <View role="radiogroup" aria-labelledby="plan-destination" style={{ flexDirection: 'row', gap: 8, width: isDesktop ? 540 : '100%', height: isPhone ? 132 : 168 }}>
+      <View role="radiogroup" aria-labelledby="plan-destination" style={{ flexDirection: 'row', gap: 8, width: isDesktop ? Math.min(540, width * 0.41) : '100%', height: isPhone ? 132 : 168 }}>
         {trips.map((trip) => {
           const selected = trip.id === plannedTripId;
           return (
@@ -79,7 +79,7 @@ function Cities() {
                 <View style={{ flex: 1, borderRadius: radius, overflow: 'hidden' }}>
                   <Photo id={trip.id} sizes="260px" alt="" near={hovered || selected} style={StyleSheet.absoluteFill} />
                   <Shade gradient={`linear-gradient(to top, rgba(20,18,15,.8), rgba(20,18,15,${selected ? 0 : 0.35}) 70%)`} />
-                  <Text numberOfLines={1} style={{ position: 'absolute', left: isPhone ? 7 : 12, right: 0, bottom: 10, fontFamily: font.medium, fontSize: isPhone ? 13 : 16, color: color.ivory }}>{trip.city}</Text>
+                  <Text numberOfLines={1} style={{ position: 'absolute', left: isPhone ? 6 : width < 1200 ? 7 : 12, right: 0, bottom: 10, fontFamily: font.medium, fontSize: isPhone ? 12 : width < 1200 ? 14 : 16, letterSpacing: -0.2, color: color.ivory }}>{trip.city}</Text>
                   <View style={css({ position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: color.accent, transform: selected ? 'scaleX(1)' : 'scaleX(0)', transformOrigin: 'left', transition: `transform .8s ${ease.out}` })} />
                 </View>
               )}

@@ -59,8 +59,8 @@ export function TripSearch() {
   return (
     <View id="search" role="region" aria-label="Search sample trips" dataSet={{ ground: 'light' }} style={{ backgroundColor: color.ivory, paddingHorizontal: gutter, zIndex: 3 }}>
       <View ref={panel} style={[styles.panel, { marginTop: isDesktop ? -148 : -56 }]}>
-        <View role={'search' as never} style={{ flexDirection: isDesktop ? 'row' : 'column', alignItems: isDesktop ? 'flex-end' : 'stretch', gap: isDesktop ? 28 : 16, padding: isPhone ? 20 : 26, zIndex: 2 }}>
-          <View style={column}><TextField id="destination" label="Destination" placeholder="Where do you want to go?" value={destination} onChange={setDestination} onSubmit={search} /></View>
+        <View role={'search' as never} style={{ flexDirection: isDesktop ? 'row' : 'column', alignItems: isDesktop ? 'flex-end' : 'stretch', gap: isDesktop ? 24 : 16, padding: isPhone ? 20 : 26, zIndex: 2 }}>
+          <View style={isDesktop && { flex: 1.25 }}><TextField id="destination" label="Destination" placeholder="Where do you want to go?" value={destination} onChange={setDestination} onSubmit={search} /></View>
           <View style={[column, { zIndex: 3 }]}><DateField id="dates" label="Travel dates" placeholder="Choose your dates" value={dates} onChange={setDates} /></View>
           <View style={[column, { zIndex: 2 }]}><CategoryField id="search-category" label="Collectible category" placeholder="What do you collect?" value={kind} onChange={setKind} /></View>
           <Button variant="ink" label="Explore trips" loading={loading} onPress={search} wide={!isDesktop} style={isDesktop && { alignSelf: 'center' }} />

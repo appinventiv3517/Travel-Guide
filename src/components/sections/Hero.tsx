@@ -71,8 +71,8 @@ export function Hero() {
 
         <View style={[StyleSheet.absoluteFill, { paddingHorizontal: gutter, paddingTop: isPhone ? 84 : 94, paddingBottom: isPhone ? 80 : isDesktop ? 184 : 92, justifyContent: 'space-between', pointerEvents: 'box-none' }]}>
           <Reveal show={ready} from="still" delay={900}><Eyebrow>A TRAVEL COMPANION FOR COLLECTORS</Eyebrow></Reveal>
-          <View style={{ flexDirection: isDesktop ? 'row' : 'column', alignItems: isDesktop ? 'center' : 'flex-start', gap: isDesktop ? 48 : 20 }}>
-            <Reveal show={ready} delay={1000}>
+          <View style={{ flexDirection: isDesktop ? 'row' : 'column', alignItems: isDesktop ? 'center' : 'flex-start', gap: isDesktop ? 40 : 20 }}>
+            <Reveal show={ready} delay={1000} style={{ flexShrink: 1 }}>
               <Body large tint={color.ivory} style={{ maxWidth: isDesktop ? 560 : 470, fontSize: isPhone ? 17 : 19, lineHeight: isPhone ? 25 : 28 }}>
                 Find the shops, markets, and events worth travelling for — then build a trip around what you love to collect.
               </Body>

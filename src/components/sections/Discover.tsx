@@ -106,7 +106,7 @@ export function Discover() {
                 if ((event.nativeEvent as unknown as PointerEvent).pointerType === 'mouse') setPreview(id);
               }}
             >
-              <View style={css({ flexDirection: 'row', alignItems: 'center', gap: type * 0.28, opacity: id === shown ? 1 : 0.5, transform: id === shown && isDesktop ? `translateX(${type * 0.22}px)` : 'none', transition: `opacity .4s, transform .8s ${ease.out}` })}>
+              <View style={css({ flexDirection: 'row', alignItems: 'center', gap: type * 0.28, opacity: id === shown ? 1 : ground === 'dark' ? 0.52 : 0.64, transform: id === shown && isDesktop ? `translateX(${type * 0.22}px)` : 'none', transition: `opacity .4s, transform .8s ${ease.out}` })}>
                 <Text style={css({ fontFamily: font.medium, fontSize: type, lineHeight: Math.max(44, type * 1.16), letterSpacing: type * -0.05, color: tint, transition: 'color .6s' })}>{label}</Text>
                 {chosen ? <Icon name="check" size={type * 0.62} tint={tint} /> : null}
               </View>
