@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, TextLink } from '@/components/ui/Controls';
 import { Reveal } from '@/components/ui/Motion';
+import { Orb } from '@/components/ui/Orb';
 import { Overlay } from '@/components/ui/Overlay';
-import { Photo, Shade } from '@/components/ui/Photo';
+import { Photo } from '@/components/ui/Photo';
 import { useToast } from '@/components/ui/Toast';
 import { Body, Label, Title } from '@/components/ui/Type';
 import { categoryLabel } from '@/data/categories';
@@ -15,10 +15,11 @@ import { savedFromTrip, useCollector } from '@/state/CollectorContext';
 import { color } from '@/theme/tokens';
 
 export function TripDrawer() {
-  const { isPhone } = useBreakpoint();
+  const { isPhone, gutter } = useBreakpoint();
   const { openTripId, setOpenTripId, setPlannedTripId, isSaved, toggleSaved } = useCollector();
   const toast = useToast();
-  // Remember the last trip so the content stays put while the panel slides away.
+  // Remember the last trip so the content stays put while the page closes.
+  const headForPlanner = useRef(false);
   const [lastId, setLastId] = useState(openTripId);
   if (openTripId && openTripId !== lastId) setLastId(openTripId);
   if (!lastId) return null;
@@ -26,51 +27,42 @@ export function TripDrawer() {
   const trip = getTrip(lastId);
   const entry = savedFromTrip(trip);
   const saved = isSaved(entry.id);
-  const pad = isPhone ? 22 : 40;
+  const open = openTripId !== null;
 
   const plan = () => {
     setPlannedTripId(trip.id);
+    headForPlanner.current = true;
     setOpenTripId(null);
-    // Wait for the panel to hand focus back before moving on.
-    setTimeout(() => scrollToSection('plan'), 480);
+  };
+
+  const onClosed = () => {
+    if (headForPlanner.current) scrollToSection('plan');
+    headForPlanner.current = false;
   };
 
   return (
     <Overlay
-      visible={openTripId !== null}
+      visible={open}
       onClose={() => setOpenTripId(null)}
+      onClosed={onClosed}
       labelledBy="drawer-title"
-      overPhoto
-      footer={
-        <View style={[styles.footer, { paddingHorizontal: pad }]}>
-          <Button
-            label={saved ? 'Saved' : 'Save this trip'}
-            hint={saved ? `Remove ${trip.city} from saved trips` : `Save ${trip.city}`}
-            variant={saved ? 'lineDark' : 'ink'}
-            onPress={() => toast(toggleSaved(entry) ? `${trip.city} saved to your collection` : `${trip.city} removed from your saved trips`)}
-          />
-          <TextLink label="Plan around it" onPress={plan} style={{ alignSelf: 'center' }} />
-        </View>
-      }
+      picture={<Photo id={trip.id} sizes="(max-width: 1000px) 100vw, 46vw" near={open} priority style={{ flex: 1 }} />}
     >
-      <Photo id={trip.id} sizes="(max-width: 640px) 100vw, 620px" style={{ height: isPhone ? 300 : 420 }}>
-        <Shade gradient="linear-gradient(to top, rgba(20,18,15,.85), rgba(20,18,15,0) 60%)" />
-        <View style={{ position: 'absolute', left: pad, right: pad, bottom: 26, gap: 8 }}>
-          <Title id="drawer-title" level={2} size="section" tint={color.ivory}>{trip.city}</Title>
-          <Label tint={color.ivory} style={{ fontSize: 17, lineHeight: 24 }}>{`${trip.theme}. ${trip.length}.`}</Label>
+      <View style={{ paddingHorizontal: gutter, paddingTop: isPhone ? 36 : 104, paddingBottom: 56, gap: isPhone ? 40 : 60 }}>
+        <View style={{ gap: 20 }}>
+          <Title id="drawer-title" level={2} size="large" lines={[trip.city]} rise={open ? 'shown' : 'hidden'} wait={420} style={{ fontSize: isPhone ? 76 : 128, lineHeight: isPhone ? 76 : 122 }} />
+          <Reveal show={open} delay={600}><Title level={3} size="small" lines={[`${trip.theme}. ${trip.length}.`]} /></Reveal>
+          <Reveal show={open} delay={680}><Body large style={{ maxWidth: 520 }}>{trip.copy}</Body></Reveal>
+          <Label>{`Suits ${trip.categories.map((id) => categoryLabel(id).toLowerCase()).join(', ')}. Sample trip: every stop below is fictional, not a real shop or event.`}</Label>
         </View>
-      </Photo>
-      <View style={{ padding: pad, gap: 24 }}>
-        <Body large tint={color.ink}>{trip.copy}</Body>
-        <Label>{`Suits ${trip.categories.map((id) => categoryLabel(id).toLowerCase()).join(', ')}. Sample trip: every stop below is fictional, not a real shop or event.`}</Label>
         {trip.days.map((day, dayIndex) => (
-          <View key={day.title} style={{ gap: 6, marginTop: 12 }}>
-            <Title level={3} size="small">{trip.days.length > 1 ? `Day ${dayIndex + 1}. ${day.title}` : day.title}</Title>
+          <View key={day.title} style={{ gap: 14 }}>
+            <Title level={3} size="medium" lines={[trip.days.length > 1 ? `Day ${dayIndex + 1}. ${day.title}` : day.title]} />
             <View role="list">
               {day.stops.map((stop) => (
                 <View key={stop.label} role="listitem">
                   <Reveal duration={900} style={[styles.stop, isPhone && { flexDirection: 'column', gap: 2 }]}>
-                    <Body tint={color.ink} style={{ width: 170 }}>{stop.label}</Body>
+                    <Body large tint={color.ivory} style={{ width: 220 }}>{stop.label}</Body>
                     <Body style={!isPhone && { flex: 1 }}>{stop.detail}</Body>
                   </Reveal>
                 </View>
@@ -78,12 +70,22 @@ export function TripDrawer() {
             </View>
           </View>
         ))}
+        <View style={{ flexDirection: 'row', gap: 14 }}>
+          <Orb
+            solid={!saved}
+            on={saved}
+            size={isPhone ? 126 : 150}
+            label={saved ? 'Saved' : 'Save this trip'}
+            hint={saved ? `Remove ${trip.city} from saved trips` : `Save ${trip.city}`}
+            onPress={() => toast(toggleSaved(entry) ? `${trip.city} saved to your collection` : `${trip.city} removed from your saved trips`)}
+          />
+          <Orb size={isPhone ? 126 : 150} label="Plan around it" onPress={plan} />
+        </View>
       </View>
     </Overlay>
   );
 }
 
 const styles = StyleSheet.create({
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20, paddingVertical: 18, borderTopWidth: 1, borderColor: color.lineDark },
-  stop: { flexDirection: 'row', gap: 20, paddingVertical: 14, borderTopWidth: 1, borderColor: color.lineDark },
+  stop: { flexDirection: 'row', gap: 24, paddingVertical: 16, borderTopWidth: 1, borderColor: color.lineLight },
 });

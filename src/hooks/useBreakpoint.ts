@@ -1,9 +1,10 @@
 import { useWindowDimensions } from 'react-native';
 
 export function useBreakpoint() {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   return {
     width,
+    height,
     isPhone: width < 640,
     isTablet: width >= 640 && width < 1000,
     isDesktop: width >= 1000,

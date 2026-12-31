@@ -1,38 +1,45 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Modal, ScrollView, View } from 'react-native';
 
 import { RoundButton } from '@/components/ui/Controls';
-import { smooth } from '@/components/ui/Motion';
+import { lastPress } from '@/film/Film';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { color } from '@/theme/tokens';
+import { holdPage } from '@/lib/scroll';
+import { color, css, ease } from '@/theme/tokens';
 
 type Props = {
   visible: boolean;
   onClose: () => void;
+  /** Runs once the page has fully closed and scrolling is back. */
+  onClosed?: () => void;
   /** id of the heading inside that names the dialog. */
   labelledBy: string;
+  /** Held beside the scrolling content on wide screens, above it on phones. */
+  picture?: ReactNode;
   children: ReactNode;
-  footer?: ReactNode;
-  /** The close button sits over a photograph. */
-  overPhoto?: boolean;
 };
 
-const exitMs = 420;
+const exitMs = 620;
 
-/** Panel from the right on wide screens and from below on phones, with focus kept inside. */
-export function Overlay({ visible, onClose, labelledBy, children, footer, overPhoto }: Props) {
-  const { isPhone } = useBreakpoint();
+/** A full-screen page that opens like a lens from wherever it was pressed, with focus kept inside. */
+export function Overlay({ visible, onClose, onClosed, labelledBy, picture, children }: Props) {
+  const afterClose = useRef(onClosed);
+  afterClose.current = onClosed;
+  const { isDesktop } = useBreakpoint();
   const reduced = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
   const [open, setOpen] = useState(false);
+  const [origin, setOrigin] = useState(lastPress.at);
 
-  if (visible && !mounted) setMounted(true);
+  if (visible && !mounted) {
+    setMounted(true);
+    setOrigin(lastPress.at);
+  }
 
   useEffect(() => {
     if (visible) {
-      // Two frames, so the closed position paints before the transition starts.
+      // Two frames, so the closed state paints before the transition starts.
       let second = 0;
       const first = requestAnimationFrame(() => {
         second = requestAnimationFrame(() => setOpen(true));
@@ -49,54 +56,36 @@ export function Overlay({ visible, onClose, labelledBy, children, footer, overPh
 
   useEffect(() => {
     if (!mounted) return;
-    const root = document.documentElement;
-    const gap = window.innerWidth - root.clientWidth;
-    root.style.overflow = 'hidden';
-    root.style.paddingRight = `${gap}px`;
+    const release = holdPage();
     return () => {
-      root.style.overflow = '';
-      root.style.paddingRight = '';
+      release();
+      // A frame later, focus has been handed back and the page can move.
+      requestAnimationFrame(() => afterClose.current?.());
     };
   }, [mounted]);
 
   if (!mounted) return null;
+  const centre = `${origin[0] * 100}% ${origin[1] * 100}%`;
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} aria-labelledby={labelledBy}>
-      <View style={[styles.frame, isPhone ? { justifyContent: 'flex-end' } : { alignItems: 'flex-end' }]}>
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(12,10,8,0.7)', opacity: open ? 1 : 0, transitionProperty: 'opacity', transitionDuration: exitMs },
-          ]}
-        >
-          {/* Escape and the close button cover keyboard and screen reader users. */}
-          <Pressable tabIndex={-1} aria-hidden onPress={onClose} style={{ flex: 1, cursor: 'auto' as never }} />
-        </Animated.View>
-        <Animated.View
-          dataSet={{ tone: 'light' }}
-          style={[
-            { backgroundColor: color.ivory, overflow: 'hidden' },
-            isPhone ? { width: '100%', maxHeight: '92%' } : { width: 620, maxWidth: '92%', height: '100%' },
-            {
-              transform: [{ translateX: open || isPhone ? 0 : 640 }, { translateY: open || !isPhone ? 0 : 760 }],
-              transitionProperty: 'transform',
-              transitionDuration: open ? 800 : exitMs,
-              transitionTimingFunction: smooth,
-            },
-          ]}
-        >
-          <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{children}</ScrollView>
-          {footer}
-          <View style={{ position: 'absolute', top: 18, right: 18 }}>
-            <RoundButton icon="close" label="Close" tone={overPhoto ? 'glass' : 'light'} onPress={onClose} />
-          </View>
-        </Animated.View>
+      <View
+        dataSet={{ tone: 'dark', lenisPrevent: '' }}
+        style={css({
+          position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: color.coal, flexDirection: isDesktop && picture ? 'row' : 'column',
+          clipPath: `circle(${open ? 145 : 0}% at ${centre})`,
+          transition: `clip-path ${open ? 1100 : exitMs}ms ${ease.inOut}`,
+        })}
+      >
+        {isDesktop && picture ? <View style={{ width: '46%', height: '100%' }}>{picture}</View> : null}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+          {!isDesktop && picture ? <View style={css({ height: '46svh' })}>{picture}</View> : null}
+          {children}
+        </ScrollView>
+        <View style={{ position: 'absolute', top: 20, right: 20 }}>
+          <RoundButton icon="close" label="Close" tone="glass" size={56} onPress={onClose} />
+        </View>
       </View>
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  frame: { position: 'fixed' as never, top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' },
-});

@@ -6,24 +6,26 @@ import { RoundButton, TextLink } from '@/components/ui/Controls';
 import { Icon } from '@/components/ui/Icons';
 import { Reveal, smooth } from '@/components/ui/Motion';
 import { Photo } from '@/components/ui/Photo';
-import { Label } from '@/components/ui/Type';
+import { Label, useTitleSize } from '@/components/ui/Type';
 import { categories, categoryLabel, type CategoryId } from '@/data/categories';
+import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { usePopover } from '@/hooks/usePopover';
 import { addDays, addMonths, emptyRange, formatRange, monthGrid, pickDay, sameDay, startOfDay, type DateRange } from '@/lib/dates';
 import { color, css, ease, font, radius } from '@/theme/tokens';
 
-/** A field is a label, a value, and a line underneath that draws itself in on focus. */
-function Frame({ label, labelId, active, children }: { label: string; labelId: string; active: boolean; children: ReactNode }) {
+/** A field is a label, a value, and a line underneath that draws itself in on focus. `big` sets the value as display type. */
+function Frame({ label, labelId, active, big, children }: { label: string; labelId: string; active: boolean; big?: boolean; children: ReactNode }) {
+  const { isDesktop, isPhone } = useBreakpoint();
   return (
-    <View style={styles.frame}>
-      <Label id={labelId}>{label}</Label>
-      {children}
+    <View style={[styles.frame, big && { flexDirection: isDesktop ? 'row' : 'column', alignItems: isDesktop ? 'baseline' : 'stretch', paddingTop: isPhone ? 14 : 22, paddingBottom: isPhone ? 14 : 20 }]}>
+      <Label id={labelId} style={big && isDesktop ? { width: '24%', fontSize: 17 } : undefined}>{label}</Label>
+      <View style={big && isDesktop ? { flex: 1 } : undefined}>{children}</View>
       <View style={styles.line} />
       <View
         style={[
           styles.line,
           css({
-            height: 2, backgroundColor: color.accentDeep, transform: active ? 'scaleX(1)' : 'scaleX(0)', transformOrigin: 'left',
+            height: 2, backgroundColor: color.accent, transform: active ? 'scaleX(1)' : 'scaleX(0)', transformOrigin: 'left',
             transitionProperty: 'transform', transitionDuration: '600ms', transitionTimingFunction: ease.out,
           }),
         ]}
@@ -34,13 +36,14 @@ function Frame({ label, labelId, active, children }: { label: string; labelId: s
 
 type TextFieldProps = {
   id: string; label: string; placeholder: string; value: string; onChange: (value: string) => void; onSubmit?: () => void;
-  invalid?: boolean; describedBy?: string;
+  invalid?: boolean; describedBy?: string; big?: boolean;
 };
 
-export function TextField({ id, label, placeholder, value, onChange, onSubmit, invalid, describedBy }: TextFieldProps) {
+export function TextField({ id, label, placeholder, value, onChange, onSubmit, invalid, describedBy, big }: TextFieldProps) {
+  const type = useValueStyle(big);
   const [focused, setFocused] = useState(false);
   return (
-    <Frame label={label} labelId={`${id}-label`} active={focused}>
+    <Frame label={label} labelId={`${id}-label`} active={focused} big={big}>
       <TextInput
         id={id}
         aria-labelledby={`${id}-label`}
@@ -50,18 +53,19 @@ export function TextField({ id, label, placeholder, value, onChange, onSubmit, i
         onChangeText={onChange}
         onSubmitEditing={onSubmit}
         placeholder={placeholder}
-        placeholderTextColor={color.stone}
+        placeholderTextColor="rgba(243,238,228,.62)"
         maxLength={60}
         autoComplete="off"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[styles.value, { padding: 0, height: 28 }]}
+        style={[type, { padding: 0, height: type.lineHeight, width: '100%' }]}
       />
     </Frame>
   );
 }
 
 function Popover({ children, role, label, above, style }: { children: ReactNode; role: 'dialog' | 'listbox'; label: string; above: boolean; style?: object }) {
+  const { isPhone } = useBreakpoint();
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const frame = requestAnimationFrame(() => setShown(true));
@@ -71,8 +75,10 @@ function Popover({ children, role, label, above, style }: { children: ReactNode;
     <Animated.View
       role={role as never}
       aria-label={label}
+      dataSet={{ loupe: 'off' }}
       style={[
         styles.popover,
+        isPhone ? { left: 0 } : { width: 372 },
         above ? { bottom: '100%', marginBottom: 14 } : { top: '100%', marginTop: 10 },
         style,
         {
@@ -92,10 +98,11 @@ function Popover({ children, role, label, above, style }: { children: ReactNode;
 const arrowSteps: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 
 type CategoryFieldProps = {
-  id: string; label: string; placeholder: string; value: CategoryId | null; onChange: (value: CategoryId) => void; describedBy?: string;
+  id: string; label: string; placeholder: string; value: CategoryId | null; onChange: (value: CategoryId) => void; describedBy?: string; big?: boolean;
 };
 
-export function CategoryField({ id, label, placeholder, value, onChange, describedBy }: CategoryFieldProps) {
+export function CategoryField({ id, label, placeholder, value, onChange, describedBy, big }: CategoryFieldProps) {
+  const type = useValueStyle(big);
   const { open, above, setOpen, close, root } = usePopover();
 
   useEffect(() => {
@@ -126,12 +133,12 @@ export function CategoryField({ id, label, placeholder, value, onChange, describ
         aria-describedby={describedBy}
         onPress={() => setOpen(!open)}
       >
-        <Frame label={label} labelId={`${id}-label`} active={open}>
+        <Frame label={label} labelId={`${id}-label`} active={open} big={big}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text id={`${id}-value`} numberOfLines={1} style={[styles.value, !value && { color: color.stone }]}>
+            <Text id={`${id}-value`} numberOfLines={1} style={[type, !value && { opacity: 0.62 }]}>
               {value ? categoryLabel(value) : placeholder}
             </Text>
-            <View style={css({ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .4s' })}><Icon name="chevron" size={18} /></View>
+            <View style={css({ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .4s' })}><Icon name="chevron" size={big ? 30 : 18} tint={color.ivory} /></View>
           </View>
         </Frame>
       </Pressable>
@@ -150,11 +157,11 @@ export function CategoryField({ id, label, placeholder, value, onChange, describ
                     onChange(category.id);
                     close();
                   }}
-                  style={({ hovered, focused }) => [styles.option, (hovered || focused) && { backgroundColor: color.ivory }]}
+                  style={({ hovered, focused }) => [styles.option, (hovered || focused) && { backgroundColor: 'rgba(243,238,228,.1)' }]}
                 >
                   <Photo id={category.id} sizes="44px" alt="" style={{ width: 44, height: 44, borderRadius: 2 }} />
                   <Text style={[styles.value, { flex: 1 }]}>{category.label}</Text>
-                  {selected ? <Icon name="check" size={18} tint={color.accentDeep} /> : null}
+                  {selected ? <Icon name="check" size={18} tint={color.accent} /> : null}
                 </Pressable>
               );
             })}
@@ -168,10 +175,11 @@ export function CategoryField({ id, label, placeholder, value, onChange, describ
 const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const fullDate = (date: Date) => date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-type DateFieldProps = { id: string; label: string; placeholder: string; value: DateRange; onChange: (value: DateRange) => void };
+type DateFieldProps = { id: string; label: string; placeholder: string; value: DateRange; onChange: (value: DateRange) => void; big?: boolean };
 
 /** Two-tap date range picker. Arrow keys move a day or a week at a time. */
-export function DateField({ id, label, placeholder, value, onChange }: DateFieldProps) {
+export function DateField({ id, label, placeholder, value, onChange, big }: DateFieldProps) {
+  const type = useValueStyle(big);
   const { open, above, setOpen, close, root } = usePopover();
   const today = startOfDay(new Date());
   const [month, setMonth] = useState(() => addMonths(today, 0));
@@ -215,18 +223,18 @@ export function DateField({ id, label, placeholder, value, onChange }: DateField
   return (
     <View ref={root} style={{ zIndex: open ? 20 : 1 }}>
       <Pressable role="button" id={id} aria-haspopup="dialog" aria-expanded={open} aria-labelledby={`${id}-label ${id}-value`} onPress={toggle}>
-        <Frame label={label} labelId={`${id}-label`} active={open}>
-          <Text id={`${id}-value`} numberOfLines={1} style={[styles.value, !text && { color: color.stone }]}>{text || placeholder}</Text>
+        <Frame label={label} labelId={`${id}-label`} active={open} big={big}>
+          <Text id={`${id}-value`} numberOfLines={1} style={[type, !text && { opacity: 0.62 }]}>{text || placeholder}</Text>
         </Frame>
       </Pressable>
       {open ? (
-        <Popover role="dialog" label="Choose your dates" above={above} style={{ padding: 18, minWidth: 316 }}>
+        <Popover role="dialog" label="Choose your dates" above={above} style={{ padding: 18 }}>
           <View style={styles.bar}>
-            <RoundButton size={40} tone="light" icon="back" label="Previous month" disabled={month <= addMonths(today, 0)} onPress={() => showMonth(addMonths(month, -1))} />
+            <RoundButton size={40} icon="back" label="Previous month" disabled={month <= addMonths(today, 0)} onPress={() => showMonth(addMonths(month, -1))} />
             <Text aria-live="polite" style={[styles.value, { fontFamily: font.medium }]}>
               {month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
             </Text>
-            <RoundButton size={40} tone="light" icon="next" label="Next month" onPress={() => showMonth(addMonths(month, 1))} />
+            <RoundButton size={40} icon="next" label="Next month" onPress={() => showMonth(addMonths(month, 1))} />
           </View>
           <View style={[styles.week, { marginTop: 14 }]} aria-hidden>
             {weekdays.map((day) => <Label key={day} style={{ flex: 1, textAlign: 'center', paddingVertical: 4 }}>{day}</Label>)}
@@ -255,11 +263,11 @@ export function DateField({ id, label, placeholder, value, onChange }: DateField
                         }}
                         style={({ hovered }) => [
                           styles.day,
-                          (inside || (hovered && !past)) && { backgroundColor: color.sand },
-                          edge && { backgroundColor: color.accentDeep },
+                          (inside || (hovered && !past)) && { backgroundColor: 'rgba(243,238,228,.14)' },
+                          edge && { backgroundColor: color.accent },
                         ]}
                       >
-                        <Text style={{ fontFamily: font.regular, fontSize: 15, color: edge ? color.ivory : past ? '#A59D90' : color.ink }}>{day.getDate()}</Text>
+                        <Text style={{ fontFamily: font.regular, fontSize: 15, color: edge ? color.ink : past ? '#7D766B' : color.ivory }}>{day.getDate()}</Text>
                       </Pressable>
                     );
                   })}
@@ -268,8 +276,8 @@ export function DateField({ id, label, placeholder, value, onChange }: DateField
             </View>
           </Reveal>
           <View style={[styles.bar, { marginTop: 10 }]}>
-            <TextLink label="Clear dates" size={15} onPress={() => onChange(emptyRange)} disabled={!value.start} />
-            <TextLink label="Done" size={15} onPress={close} />
+            <TextLink label="Clear dates" tint={color.ivory} size={15} onPress={() => onChange(emptyRange)} disabled={!value.start} />
+            <TextLink label="Done" tint={color.ivory} size={15} onPress={close} />
           </View>
         </Popover>
       ) : null}
@@ -277,13 +285,20 @@ export function DateField({ id, label, placeholder, value, onChange }: DateField
   );
 }
 
+function useValueStyle(big?: boolean) {
+  const { fontSize } = useTitleSize('medium');
+  return big
+    ? { fontFamily: font.medium, fontSize, lineHeight: Math.round(fontSize * 1.18), letterSpacing: fontSize * -0.04, color: color.ivory }
+    : { fontFamily: font.regular, fontSize: 18, lineHeight: 28, color: color.ivory };
+}
+
 const styles = StyleSheet.create({
   frame: { paddingTop: 4, paddingBottom: 14, gap: 3 },
-  line: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: 'rgba(20,18,15,.3)' },
-  value: { fontFamily: font.regular, fontSize: 18, lineHeight: 28, color: color.ink },
+  line: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: 'rgba(243,238,228,.34)' },
+  value: { fontFamily: font.regular, fontSize: 18, lineHeight: 28, color: color.ivory },
   popover: {
-    position: 'absolute', left: 0, right: 0, borderRadius: radius, backgroundColor: '#FFFFFF',
-    boxShadow: '0 30px 60px -20px rgba(20,18,15,.5), 0 0 0 1px rgba(20,18,15,.08)',
+    position: 'absolute', right: 0, borderRadius: radius, backgroundColor: color.coal,
+    boxShadow: '0 40px 80px -10px rgba(0,0,0,.7), 0 0 0 1px rgba(243,238,228,.16)',
   },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, paddingHorizontal: 8, borderRadius: 2 },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

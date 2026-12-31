@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated';
 import { Icon } from '@/components/ui/Icons';
 import { smooth } from '@/components/ui/Motion';
 import { Overlay } from '@/components/ui/Overlay';
-import { Body, Title } from '@/components/ui/Type';
+import { Body, Title, useTitleSize } from '@/components/ui/Type';
 import { brand } from '@/config/brand';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { color, css, font } from '@/theme/tokens';
@@ -30,15 +30,17 @@ const questions = [
 ];
 
 export function FaqPanel({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { isPhone } = useBreakpoint();
+  const { gutter } = useBreakpoint();
   const [open, setOpen] = useState<number | null>(0);
   return (
     <Overlay visible={visible} onClose={onClose} labelledBy="faq-title">
-      <View style={{ padding: isPhone ? 24 : 48, paddingTop: 88 }}>
-        <Title id="faq-title" level={2} size="card" style={{ marginBottom: 28 }}>Questions, answered</Title>
-        {questions.map((item, index) => (
-          <Row key={item.question} {...item} id={`faq-${index}`} open={open === index} onToggle={() => setOpen(open === index ? null : index)} />
-        ))}
+      <View style={{ flexGrow: 1, justifyContent: 'space-between', gap: 64, paddingHorizontal: gutter, paddingTop: 110, paddingBottom: 48 }}>
+        <Title id="faq-title" level={2} size="giant" lines={['Questions,', 'answered']} rise />
+        <View>
+          {questions.map((item, index) => (
+            <Row key={item.question} {...item} id={`faq-${index}`} open={open === index} onToggle={() => setOpen(open === index ? null : index)} />
+          ))}
+        </View>
       </View>
     </Overlay>
   );
@@ -46,13 +48,15 @@ export function FaqPanel({ visible, onClose }: { visible: boolean; onClose: () =
 
 function Row({ id, question, answer, open, onToggle }: { id: string; question: string; answer: string; open: boolean; onToggle: () => void }) {
   const [height, setHeight] = useState(0);
+  const { fontSize } = useTitleSize('small');
+  const size = fontSize * 1.25;
   return (
-    <View style={{ borderTopWidth: 1, borderColor: color.lineDark }}>
+    <View style={{ borderTopWidth: 1, borderColor: color.lineLight }}>
       <View role="heading" aria-level={3}>
         <Pressable role="button" id={`${id}-question`} aria-expanded={open} aria-controls={`${id}-answer`} onPress={onToggle}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20, paddingVertical: 20 }}>
-            <Text style={{ flex: 1, fontFamily: font.medium, fontSize: 19, lineHeight: 26, letterSpacing: -0.3, color: color.ink, textAlign: 'left' }}>{question}</Text>
-            <View style={css({ transform: open ? 'rotate(45deg)' : 'none', transition: 'transform .5s cubic-bezier(.16,1,.3,1)' })}><Icon name="plus" /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20, paddingVertical: 22 }}>
+            <Text style={{ flex: 1, fontFamily: font.medium, fontSize: size, lineHeight: size * 1.2, letterSpacing: size * -0.03, color: color.ivory, textAlign: 'left' }}>{question}</Text>
+            <View style={css({ transform: open ? 'rotate(45deg)' : 'none', transition: 'transform .5s cubic-bezier(.16,1,.3,1)' })}><Icon name="plus" size={28} tint={color.ivory} /></View>
           </View>
         </Pressable>
       </View>
@@ -66,8 +70,8 @@ function Row({ id, question, answer, open, onToggle }: { id: string; question: s
           transitionProperty: ['height', 'opacity'], transitionDuration: 520, transitionTimingFunction: smooth,
         }}
       >
-        <View onLayout={(event) => setHeight(event.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, paddingBottom: 26, paddingRight: 40 }}>
-          <Body>{answer}</Body>
+        <View onLayout={(event) => setHeight(event.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, paddingBottom: 28 }}>
+          <Body large style={{ maxWidth: 640 }}>{answer}</Body>
         </View>
       </Animated.View>
     </View>

@@ -2,7 +2,7 @@
 
 A concept website that helps collectors plan trips around the things they love. Every route, stop, and listing is fictional sample data. There is no backend, no API key, and nothing is stored after a refresh.
 
-Built with Expo, Expo Router, React Native Web, and React Native Reanimated. It targets the browser only.
+Built with Expo, Expo Router, React Native Web, React Native Reanimated, WebGL, and Lenis for smooth scrolling. It targets the browser only.
 
 ## Run it
 
@@ -35,9 +35,9 @@ npm test           # trip matching, itinerary, and date logic
 | `src/app/` | The Expo Router layout and the homepage |
 | `src/components/sections/` | One file per homepage section, plus the trip panel |
 | `src/components/layout/` | Header, footer, FAQ panel |
-| `src/components/ui/` | Photographs, type, buttons, fields, overlays, motion |
-| `src/components/ui/Scene.tsx` | The full-screen, scroll-driven scene every section is built from |
-| `src/components/ui/Camera.tsx` | The camera that moves into each photograph |
+| `src/components/ui/` | Type, buttons, fields, full-screen panels, motion |
+| `src/film/` | The film: one canvas behind the page that moves through the photographs, opens each scene like a lens, and draws the loupe |
+| `src/components/ui/Scene.tsx` | A stretch of page that plays one shot of the film |
 | `src/lib/` | Pure logic: matching trips, building itineraries, dates |
 | `src/state/` | In-memory saved trips, wishlist, and collection |
 

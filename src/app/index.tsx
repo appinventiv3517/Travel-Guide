@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { Footer } from '@/components/layout/Footer';
+import { Curtain } from '@/components/layout/Curtain';
 import { Header } from '@/components/layout/Header';
 import { Closing } from '@/components/sections/Closing';
 import { Collection } from '@/components/sections/Collection';
@@ -13,20 +13,22 @@ import { Introduction } from '@/components/sections/Introduction';
 import { Journey } from '@/components/sections/Journey';
 import { Planner } from '@/components/sections/Planner';
 import { TripDrawer } from '@/components/sections/TripDrawer';
-import { color } from '@/theme/tokens';
+import { FilmProvider } from '@/film/Film';
+import { scrollToSection, startSmoothScroll, type SectionId } from '@/lib/scroll';
 
 export default function Home() {
+  useEffect(startSmoothScroll, []);
+
   // Honour links that arrive with a section hash, such as /#plan.
   useEffect(() => {
     const id = window.location.hash.slice(1);
-    if (id) document.getElementById(id)?.scrollIntoView();
+    if (id) scrollToSection(id as SectionId);
   }, []);
 
   return (
-    <View style={{ backgroundColor: color.ink }}>
-      <Header />
-      <View id="content">
-        <View role="main">
+    <View>
+      <FilmProvider first={['hero', 'intro']}>
+        <View id="content" role="main">
           <Hero />
           <Introduction />
           <Discover />
@@ -37,9 +39,10 @@ export default function Home() {
           <Collection />
           <Closing />
         </View>
-        <Footer />
-      </View>
-      <TripDrawer />
+        <Header />
+        <Curtain />
+        <TripDrawer />
+      </FilmProvider>
     </View>
   );
 }
