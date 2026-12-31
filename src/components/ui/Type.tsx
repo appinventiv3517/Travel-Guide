@@ -1,54 +1,78 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import { Text } from 'react-native';
 
 import { useBreakpoint } from '@/hooks/useBreakpoint';
+import { useInView } from '@/hooks/useInView';
 import { color, font } from '@/theme/tokens';
 
 type TextStyleProp = ComponentProps<typeof Text>['style'];
 type Props = { children: ReactNode; style?: TextStyleProp; tint?: string; id?: string };
 
-type HeadingProps = Props & { level: 1 | 2 | 3; size?: 'hero' | 'section' | 'card' | 'small' };
+/** Fluid between the phone and wide-desktop sizes. */
+const fluid = (min: number, max: number, width: number) =>
+  Math.round(min + (max - min) * Math.min(1, Math.max(0, (width - 360) / (1440 - 360))));
 
-/** Fluid between the phone and desktop sizes. */
-const clamp = (min: number, max: number, width: number) =>
-  Math.round(min + (max - min) * Math.min(1, Math.max(0, (width - 360) / (1280 - 360))));
+type TitleProps = {
+  children: string;
+  level: 1 | 2 | 3;
+  size: 'hero' | 'display' | 'section' | 'city' | 'card' | 'small';
+  tint?: string;
+  id?: string;
+  style?: TextStyleProp;
+  /** Words rise from behind a mask. On scroll by default, or controlled with a value. */
+  rise?: boolean | 'hidden' | 'shown' | 'gone';
+  wait?: number;
+};
 
-export function Heading({ level, size = 'section', tint = color.ink, style, children, id }: HeadingProps) {
+export function Title({ children, level, size, tint = color.ink, id, style, rise, wait = 0 }: TitleProps) {
   const { width } = useBreakpoint();
+  const [ref, inView] = useInView();
   const fontSize = {
-    hero: clamp(43, 84, width),
-    section: clamp(33, 54, width),
-    card: clamp(25, 30, width),
-    small: 21,
+    hero: fluid(62, 172, width),
+    display: fluid(46, 116, width),
+    section: fluid(40, 82, width),
+    city: fluid(42, 62, width),
+    card: fluid(30, 40, width),
+    small: 22,
   }[size];
+  const tight = { hero: 0.92, display: 0.96, section: 1.0, city: 1.0, card: 1.08, small: 1.25 }[size];
+  const state = rise === true ? (inView ? 'yes' : 'no') : rise === 'shown' ? 'yes' : rise === 'gone' ? 'gone' : 'no';
+
   return (
     <Text
+      ref={ref as never}
       id={id}
       role="heading"
       aria-level={level}
+      dataSet={{ shown: rise ? state : undefined }}
       style={[
         {
-          fontFamily: font.display,
+          fontFamily: font.medium,
           fontSize,
-          lineHeight: Math.round(fontSize * (size === 'hero' ? 1 : size === 'section' ? 1.06 : 1.15)),
-          letterSpacing: size === 'hero' ? -1.2 : size === 'section' ? -0.6 : -0.1,
+          lineHeight: Math.round(fontSize * tight),
+          letterSpacing: fontSize * (size === 'small' ? -0.01 : size === 'card' ? -0.025 : -0.045),
           color: tint,
         },
         style,
       ]}
     >
-      {children}
+      {rise
+        ? children.split(' ').flatMap((word, index) => [
+            index ? ' ' : '',
+            <span key={index} data-cq="word" style={{ '--i': index, '--wait': `${wait}ms` } as CSSProperties}><span>{word}</span></span>,
+          ])
+        : children}
     </Text>
   );
 }
 
-export function Body({ children, style, tint = color.inkSoft, id, large }: Props & { large?: boolean }) {
+export function Body({ children, style, tint = color.stone, id, large }: Props & { large?: boolean }) {
   return (
     <Text
       id={id}
       role={'paragraph' as never}
       style={[
-        { fontFamily: font.body, fontSize: large ? 19 : 16, lineHeight: large ? 30 : 25, color: tint, maxWidth: 620 },
+        { fontFamily: font.regular, fontSize: large ? 19 : 16, lineHeight: large ? 30 : 25, color: tint, maxWidth: 560 },
         style,
       ]}
     >
@@ -57,17 +81,11 @@ export function Body({ children, style, tint = color.inkSoft, id, large }: Props
   );
 }
 
-/** Condensed print, as on a ticket or an inventory tag. */
-export function TagText({ children, style, tint = color.ink, id }: Props) {
-  return (
-    <Text id={id} style={[{ fontFamily: font.tag, fontSize: 18, lineHeight: 21, letterSpacing: 0.3, color: tint }, style]}>
-      {children}
-    </Text>
-  );
+export function Label({ children, style, tint = color.stone, id }: Props) {
+  return <Text id={id} style={[{ fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: tint }, style]}>{children}</Text>;
 }
 
-export function Hand({ children, style, tint = color.cobalt, id }: Props) {
-  return (
-    <Text id={id} style={[{ fontFamily: font.hand, fontSize: 28, lineHeight: 28, color: tint }, style]}>{children}</Text>
-  );
+/** The brief's short capital lines above a headline. */
+export function Eyebrow({ children, style, tint = color.ash }: Props) {
+  return <Text style={[{ fontFamily: font.medium, fontSize: 12.5, lineHeight: 18, letterSpacing: 1.4, color: tint }, style]}>{children}</Text>;
 }

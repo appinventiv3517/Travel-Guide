@@ -1,66 +1,56 @@
-/* Web-only finishing touches. Everything targets data-cq hooks set through dataSet. */
+/* Web-only finishing touches. Everything targets data-cq hooks, set through dataSet or directly. */
 
 body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-::selection { background: #f8c537; color: #14213f; }
+::selection { background: #8fb3a4; color: #14120f; }
 
-[id] { scroll-margin-top: 84px; }
-section:focus, [tabindex='-1']:focus { outline: none; }
+[id] { scroll-margin-top: 72px; }
+#plan, #collection, #discover { scroll-margin-top: 0; }
+[tabindex='-1']:focus { outline: none; }
 
 :focus-visible {
-  outline: 3px solid #2340e0 !important;
-  outline-offset: 3px !important;
+  outline: 2px solid #2f5a4c !important;
+  outline-offset: 4px !important;
 }
-[data-tone='dark'] :focus-visible { outline-color: #f8c537 !important; }
-[data-tone='light'] :focus-visible { outline-color: #2340e0 !important; }
-input:focus-visible { outline: none !important; } /* the field frame shows it instead */
+[data-tone='dark'] :focus-visible { outline-color: #c4ddd2 !important; }
+[data-tone='light'] :focus-visible { outline-color: #2f5a4c !important; }
+input:focus-visible { outline: none !important; } /* the field's own line shows it instead */
 
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
 
-/* Ticket silhouettes: half-circle bites cut from the left and right edges. */
-[data-cq='notch'] {
-  --r: 7px;
-  mask:
-    radial-gradient(circle var(--r) at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
-    radial-gradient(circle var(--r) at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+/* Headlines rise word by word from behind a mask. */
+[data-cq='word'] {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
 }
-
-/* Perforated postage edge. */
-[data-cq='perforated'] {
-  --s: 6px;
-  mask:
-    linear-gradient(#000 0 0) center / calc(100% - 2 * var(--s)) calc(100% - 2 * var(--s)) no-repeat,
-    radial-gradient(circle calc(var(--s) * 0.62), #0000 97%, #000) calc(var(--s) * -1) calc(var(--s) * -1) / calc(var(--s) * 2) calc(var(--s) * 2) round;
+[data-cq='word'] > span {
+  display: inline-block;
+  transform: translateY(var(--rise, 115%));
+  transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--wait, 0ms) + var(--i) * 65ms);
 }
+[data-shown='yes'] [data-cq='word'] > span { transform: translateY(0); }
+[data-shown='gone'] [data-cq='word'] > span { transform: translateY(-115%); transition-duration: 0.7s; transition-delay: calc(var(--i) * 30ms); }
 
-[data-cq='paper'] {
-  background-image: radial-gradient(rgba(20, 33, 63, 0.05) 0.8px, transparent 1px);
-  background-size: 14px 14px;
-}
-
-[data-cq='ruled'] {
-  background-image: repeating-linear-gradient(transparent 0 31px, rgba(35, 64, 224, 0.08) 31px 32px);
-}
-
-/* Slow colour drift behind the closing section. */
-[data-cq='drift'] {
-  background: linear-gradient(115deg, #172fb4, #2340e0 35%, #3f5cf0 60%, #2340e0 80%, #172fb4);
-  background-size: 260% 100%;
-  animation: cq-drift 26s ease-in-out infinite alternate;
-}
-@keyframes cq-drift { to { background-position: 100% 0; } }
-
-/* Underline that inks in from the left. */
+/* Underline that leaves to the right and is redrawn from the left. */
 [data-cq='link'] {
-  background: linear-gradient(currentColor 0 0) 0 100% / 0 2px no-repeat;
-  transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: linear-gradient(currentColor 0 0) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 3px;
+  transition: background-size 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
-[data-cq='link']:hover, [data-cq='link']:focus-visible,
-a:hover [data-cq='link'], a:focus-visible [data-cq='link'] { background-size: 100% 2px; }
+[data-cq='link'][data-quiet='yes'] { background-size: 0 1px; }
+:is(a, button):hover > [data-cq='link'], :is(a, button):focus-visible > [data-cq='link'] { animation: cq-ink 0.8s cubic-bezier(0.16, 1, 0.3, 1); background-size: 100% 1px; }
+@keyframes cq-ink { 0% { background-size: 0 1px; } }
+
+[data-cq='rail'] { scrollbar-width: none; }
+[data-cq='rail']::-webkit-scrollbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -70,4 +60,5 @@ a:hover [data-cq='link'], a:focus-visible [data-cq='link'] { background-size: 10
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
+  [data-cq='word'] > span { transform: none; }
 }

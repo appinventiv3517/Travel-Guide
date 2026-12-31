@@ -1,19 +1,19 @@
 import type { CategoryId } from './categories.ts';
 
-export type TripId = 'tokyo' | 'paris' | 'new-york';
+export type TripId = 'tokyo' | 'paris' | 'new-york' | 'lyon';
 
 export type Trip = {
+  /** Also the id of the trip's photograph. */
   id: TripId;
   city: string;
   theme: string;
   copy: string;
   primary: CategoryId;
-  /** Every category this fictional route is tagged with, used by the filters. */
+  /** Every category this fictional trip is tagged with, used by the filters. */
   categories: CategoryId[];
   /** Words a visitor might type to mean this place. */
   aliases: string[];
   length: string;
-  summary: string;
   days: { title: string; stops: { label: string; detail: string }[] }[];
 };
 
@@ -22,26 +22,25 @@ export const trips: Trip[] = [
   {
     id: 'tokyo',
     city: 'Tokyo',
-    theme: 'Retro game trail',
-    copy: 'A sample route through game shops, collectible corners, and nostalgic finds.',
-    primary: 'retro-games',
-    categories: ['retro-games', 'vintage-toys', 'watches'],
+    theme: 'Retro and vintage finds',
+    copy: 'Back-street shelves of cartridges, tin toys, and small mechanical things, with lantern-lit suppers in between.',
+    primary: 'games',
+    categories: ['games', 'toys', 'watches'],
     aliases: ['tokyo', 'japan'],
-    length: '2 sample days',
-    summary: 'Two game stops, a toy corner, and a slow last browse.',
+    length: '2 days',
     days: [
       {
         title: 'Cartridges first',
         stops: [
-          { label: 'Game stop 01', detail: 'Start with loose cartridges while your eyes are fresh.' },
-          { label: 'Toy corner 01', detail: 'Wind-up shelves and odd little figures.' },
-          { label: 'Noodle break', detail: 'Compare notes before the afternoon.' },
+          { label: 'Game shop 01', detail: 'Start with loose cartridges while your eyes are fresh.' },
+          { label: 'Toy cabinet 01', detail: 'Wind-up tin and odd little figures, three shelves deep.' },
+          { label: 'Supper alley', detail: 'Compare notes over something hot.' },
         ],
       },
       {
         title: 'One more shelf',
         stops: [
-          { label: 'Game stop 02', detail: 'Handhelds, manuals, and boxed oddities.' },
+          { label: 'Game shop 02', detail: 'Handhelds, manuals, and boxed oddities.' },
           { label: 'Final browse', detail: 'Go back for the one you kept thinking about.' },
         ],
       },
@@ -50,24 +49,23 @@ export const trips: Trip[] = [
   {
     id: 'paris',
     city: 'Paris',
-    theme: 'Antiques and vintage',
-    copy: 'A sample weekend shaped around old objects, market wandering, and unexpected discoveries.',
+    theme: 'Antiques and old objects',
+    copy: 'A slow weekend of market tables, clock counters, and side streets that were not on the list.',
     primary: 'antiques',
     categories: ['antiques', 'watches', 'records'],
     aliases: ['paris', 'france'],
-    length: '2 sample days',
-    summary: 'A morning market, a clock counter, and an unplanned street.',
+    length: '2 days',
     days: [
       {
         title: 'Market morning',
         stops: [
-          { label: 'Market stop 01', detail: 'Arrive early and walk the whole row before you buy.' },
+          { label: 'Market row 01', detail: 'Arrive early and walk the whole row before you buy.' },
           { label: 'Clock counter 01', detail: 'Travel clocks, watch parts, and small brass things.' },
-          { label: 'Coffee break', detail: 'Wrap anything fragile here.' },
+          { label: 'Coffee', detail: 'Wrap anything fragile here.' },
         ],
       },
       {
-        title: 'Follow the side streets',
+        title: 'Side streets',
         stops: [
           { label: 'Record crate 01', detail: 'Two crates, no order, plenty of patience.' },
           { label: 'Open hour', detail: 'Nothing planned. Turn where it looks interesting.' },
@@ -78,27 +76,63 @@ export const trips: Trip[] = [
   {
     id: 'new-york',
     city: 'New York',
-    theme: 'Cards and comics',
-    copy: 'A sample collector day with comic stops, card browsing, and time to explore.',
+    theme: 'Comics, cards, and collector culture',
+    copy: 'Back issues before lunch, card tables after, and one unplanned hour to see what turns up.',
     primary: 'comics',
-    categories: ['comics', 'trading-cards', 'records', 'vintage-toys'],
+    categories: ['comics', 'records', 'toys'],
     aliases: ['new york', 'nyc', 'brooklyn', 'manhattan', 'usa', 'united states', 'america'],
-    length: '1 sample day',
-    summary: 'Back issues, a card table, and an hour with no plan.',
+    length: '1 day',
     days: [
       {
         title: 'Back issues to card tables',
         stops: [
-          { label: 'Comic stop 01', detail: 'Bring your list of missing issue numbers.' },
+          { label: 'Comic shop 01', detail: 'Bring your list of missing issue numbers.' },
           { label: 'Card table 01', detail: 'Browse singles by set, then by favourite.' },
           { label: 'Lunch counter', detail: 'Sleeve the morning’s finds.' },
-          { label: 'Comic stop 02', detail: 'Bargain boxes, best taken slowly.' },
+          { label: 'Comic shop 02', detail: 'Bargain boxes, best taken slowly.' },
           { label: 'Free hour', detail: 'Leave it empty and see what turns up.' },
         ],
       },
     ],
   },
+  {
+    id: 'lyon',
+    city: 'Lyon',
+    theme: 'The long way round',
+    copy: 'Old lanes, covered passages, and a bookbinder’s window. A trip for people who would rather wander into things.',
+    primary: 'antiques',
+    categories: ['antiques', 'records', 'watches'],
+    aliases: ['lyon'],
+    length: '3 days',
+    days: [
+      {
+        title: 'Arrive slowly',
+        stops: [
+          { label: 'Old lane 01', detail: 'Leave your bag, then walk without a map until supper.' },
+          { label: 'Lamp-lit window', detail: 'Note what you want to come back for.' },
+        ],
+      },
+      {
+        title: 'Shelves and tables',
+        stops: [
+          { label: 'Bookbinder 01', detail: 'Ask to see the repairs. That is where the stories are.' },
+          { label: 'Market row 01', detail: 'Brass, linen, and boxes of unsorted keys.' },
+          { label: 'Long lunch', detail: 'Part of the plan, not a break from it.' },
+        ],
+      },
+      {
+        title: 'One last look',
+        stops: [
+          { label: 'Record crate 01', detail: 'A short stack, worth the climb.' },
+          { label: 'Back to the window', detail: 'If you are still thinking about it, that is your answer.' },
+        ],
+      },
+    ],
+  },
 ];
+
+/** The three trips on the homepage. Lyon has its own full-width feature. */
+export const featuredTrips = trips.filter((trip) => trip.id !== 'lyon');
 
 export function getTrip(id: TripId): Trip {
   const trip = trips.find((candidate) => candidate.id === id);

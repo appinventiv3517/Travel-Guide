@@ -1,7 +1,6 @@
 {
   "name": "CurioQuest",
   "slug": "curioquest",
-  "promise": "Your next great find has a destination.",
-  "footerLine": "A field guide for collectors who like to roam.",
-  "description": "Plan trips around the things you collect. A concept demo with fictional sample routes."
+  "footerLine": "Travel further for the things you love.",
+  "description": "A travel companion for collectors. A concept demo with fictional sample trips."
 }

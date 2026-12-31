@@ -1,147 +1,227 @@
-import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { NeedleIcon, StarIcon } from '@/components/illustrations/Icons';
-import { TripScene } from '@/components/illustrations/TripScene';
-import { Button } from '@/components/ui/Button';
-import { CategoryField, DateField, TextField } from '@/components/ui/Fields';
-import { Ambient, Reveal } from '@/components/ui/Motion';
+import { Button, RoundButton, TextLink } from '@/components/ui/Controls';
+import { CategoryField, TextField } from '@/components/ui/Fields';
+import { Reveal } from '@/components/ui/Motion';
+import { Photo, Shade } from '@/components/ui/Photo';
+import { Container, Section } from '@/components/ui/Section';
 import { useToast } from '@/components/ui/Toast';
-import { Body, Heading, TagText } from '@/components/ui/Type';
-import { categoryLabel } from '@/data/categories';
+import { Body, Label, Title } from '@/components/ui/Type';
+import { categoryLabel, type CategoryId } from '@/data/categories';
+import type { WishlistItem } from '@/data/samples';
+import { getTrip, trips } from '@/data/trips';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
-import { emptyRange, formatRange } from '@/lib/dates';
-import { findRoute, type SearchResult } from '@/lib/planner';
-import { tripPlan, useCollector } from '@/state/CollectorContext';
-import { color, pageMax } from '@/theme/tokens';
+import { buildItinerary } from '@/lib/planner';
+import { savedFromPlan, useCollector } from '@/state/CollectorContext';
+import { color, css, font, radius } from '@/theme/tokens';
 
-type Printed = SearchResult & { key: number; dates: string; category: string };
-
-/** The search form is a ticket. Submitting tears it off and prints a route underneath. */
 export function Planner() {
-  const { gutter, isDesktop, isPhone } = useBreakpoint();
-  const { category, setCategory, setOpenTripId, toggleSaved, isSaved } = useCollector();
+  const { isDesktop, isPhone } = useBreakpoint();
+  const { wishlist, plannedTripId, isSaved, toggleSaved } = useCollector();
   const toast = useToast();
-  const [destination, setDestination] = useState('');
-  const [dates, setDates] = useState(emptyRange);
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<Printed | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const trip = getTrip(plannedTripId);
+  const { stops, matched } = useMemo(() => buildItinerary(trip, wishlist), [trip, wishlist]);
+  const entry = savedFromPlan(trip);
+  const saved = isSaved(entry.id);
+  const pad = isPhone ? 22 : 34;
 
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const search = () => {
-    if (loading) return;
-    setLoading(true);
-    // A short pause so the change is noticeable. Nothing is fetched.
-    timer.current = setTimeout(() => {
-      setResult((previous) => ({
-        ...findRoute({ destination, category }),
-        key: (previous?.key ?? 0) + 1,
-        dates: formatRange(dates),
-        category: category ? categoryLabel(category) : 'Any collection',
-      }));
-      setLoading(false);
-    }, 850);
-  };
-
-  const plan = result ? tripPlan(result.trip) : null;
-  const saved = plan ? isSaved(plan.id) : false;
+  const summary = [
+    ['Stops', String(stops.length)],
+    ['On your list', String(wishlist.length)],
+    ['Suit this trip', wishlist.length ? `${matched} of ${wishlist.length}` : 'None yet'],
+    ['Pace', 'One day, unhurried'],
+  ];
 
   return (
-    <View id="planner" role="region" aria-labelledby="planner-title" style={{ zIndex: 10, marginTop: -72, paddingHorizontal: gutter }}>
-      <View style={{ width: '100%', maxWidth: pageMax, marginHorizontal: 'auto' }}>
-        <Reveal from="up" delay={260} style={{ zIndex: 2 }}>
-          <View style={styles.shadow}>
-            <View role={'search' as never} style={[styles.ticket, isDesktop && { flexDirection: 'row' }]}>
-              <View style={{ flex: 1, padding: isPhone ? 20 : 28, gap: 18, zIndex: 2 }}>
-                <View style={{ gap: 2 }}>
-                  <Heading id="planner-title" level={2} size="small">Where to next?</Heading>
-                  <Body style={{ fontSize: 16 }}>Start with a place, a collection, or a little curiosity.</Body>
-                </View>
-                <View style={{ flexDirection: isDesktop ? 'row' : 'column', gap: 12, zIndex: 2 }}>
-                  <View style={isDesktop && { flex: 1.25 }}>
-                    <TextField
-                      id="destination" label="Destination" placeholder="Where do you want to explore?"
-                      value={destination} onChange={setDestination} onSubmit={search}
-                    />
-                  </View>
-                  <View style={[{ zIndex: 3 }, isDesktop && { flex: 1 }]}>
-                    <DateField id="dates" label="Dates" placeholder="Choose your dates" value={dates} onChange={setDates} />
-                  </View>
-                  <View style={[{ zIndex: 2 }, isDesktop && { flex: 1 }]}>
-                    <CategoryField id="planner-category" label="Collecting" value={category} onChange={setCategory} />
-                  </View>
+    <Section id="plan" labelledBy="plan-title" tone="light">
+      <Container style={{ gap: isPhone ? 40 : 72 }}>
+        <Title id="plan-title" level={2} size="section" rise style={{ maxWidth: 860 }}>A trip built around your collection.</Title>
+
+        <Reveal duration={1300}>
+          <View style={styles.sheet}>
+            <View style={[styles.top, { paddingHorizontal: pad }, isPhone && { flexDirection: 'column', alignItems: 'stretch' }]}>
+              <View style={{ flexShrink: 1 }}>
+                <Title level={3} size="card">{`A collector’s day in ${trip.city}`}</Title>
+                <Label style={{ marginTop: 4 }}>Demo content. The trip and its stops are fictional.</Label>
+              </View>
+              <Button
+                label={saved ? 'Saved' : 'Save this trip'}
+                variant={saved ? 'lineDark' : 'ink'}
+                on={saved}
+                hint="Save this trip"
+                wide={isPhone}
+                onPress={() => toast(toggleSaved(entry) ? 'Trip saved to your collection' : 'Trip removed from your saved trips')}
+              />
+            </View>
+
+            {/* Raised so the category menu can open over the summary bar */}
+            <View style={[{ zIndex: 1 }, isDesktop && { flexDirection: 'row' }]}>
+              <View style={[{ padding: pad, gap: 34, zIndex: 2 }, isDesktop && { width: '56%', borderRightWidth: 1, borderColor: color.lineDark }]}>
+                <DestinationPicker />
+                <WishlistEditor />
+              </View>
+              <View style={[{ padding: pad }, isDesktop ? { flex: 1 } : { borderTopWidth: 1, borderColor: color.lineDark }]}>
+                <Text role="heading" aria-level={4} style={styles.heading}>Itinerary</Text>
+                <View role="list" aria-live="polite">
+                  {stops.map((stop, index) => (
+                    <View key={`${trip.id}-${stop.label}`} role="listitem">
+                      <Reveal delay={index * 70} duration={900}>
+                        <View style={{ flexDirection: 'row', gap: 18 }}>
+                          <Text style={styles.time}>{stop.time}</Text>
+                          <View style={{ width: 9, alignItems: 'center' }}>
+                            <View style={[styles.dot, stop.items.length > 0 && { backgroundColor: color.accentDeep, borderColor: color.accentDeep }]} />
+                            {index < stops.length - 1 ? <View style={styles.leg} /> : null}
+                          </View>
+                          <View style={{ flex: 1, paddingBottom: 26, gap: 2 }}>
+                            <Text style={styles.strong}>{stop.label}</Text>
+                            <Body style={{ fontSize: 15, lineHeight: 23 }}>{stop.detail}</Body>
+                            {stop.items.length > 0 ? <Label tint={color.accentDeep}>{`Looking for: ${stop.items.join(', ')}`}</Label> : null}
+                          </View>
+                        </View>
+                      </Reveal>
+                    </View>
+                  ))}
                 </View>
               </View>
-              <View style={[styles.stub, isDesktop ? styles.stubSide : styles.stubBelow]}>
-                <View style={[styles.bite, { left: -14, top: -14 }]} />
-                <View style={[styles.bite, isDesktop ? { left: -14, bottom: -14 } : { right: -14, top: -14 }]} />
-                <Button
-                  label={loading ? 'Finding a route' : 'Find my route'}
-                  variant="sunny"
-                  loading={loading}
-                  icon={<NeedleIcon size={20} tint={color.ink} />}
-                  onPress={search}
-                  wide={!isDesktop}
-                  style={isDesktop && { alignSelf: 'center' }}
-                />
-              </View>
+            </View>
+
+            <View style={[styles.summary, { paddingHorizontal: pad }]}>
+              {summary.map(([name, value]) => (
+                <View key={name} style={{ flexGrow: 1, flexBasis: isPhone ? '42%' : 0, gap: 2 }}>
+                  <Label tint={color.ash}>{name}</Label>
+                  <Text style={[styles.strong, { color: color.ivory }]}>{value}</Text>
+                </View>
+              ))}
             </View>
           </View>
         </Reveal>
+      </Container>
+    </Section>
+  );
+}
 
-        <View aria-live="polite">
-          {result && plan ? (
-            <Reveal key={result.key} from="pin" duration={620} style={{ marginHorizontal: isPhone ? 8 : 28 }}>
-              <View style={[styles.result, !isPhone && { flexDirection: 'row' }]}>
-                <View style={isPhone ? { height: 170 } : { width: isDesktop ? 320 : 230, minHeight: 220 }}>
-                  <TripScene id={result.trip.id} />
-                </View>
-                <View style={{ flex: 1, padding: isPhone ? 20 : 28, gap: 12 }}>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 18, rowGap: 4 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Ambient kind="spin" seconds={8}><StarIcon size={14} tint={color.cobalt} /></Ambient>
-                      <TagText tint={color.cobalt}>Demo result</TagText>
-                    </View>
-                    <TagText tint={color.inkSoft}>{result.dates || 'Dates open'}</TagText>
-                    <TagText tint={color.inkSoft}>{result.category}</TagText>
-                  </View>
-                  <Heading level={3} size="card">{`${result.trip.city}: ${result.trip.theme}`}</Heading>
-                  <Body>{`${result.reason} ${result.trip.summary}`}</Body>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 }}>
-                    <Button label="View trip" size="small" onPress={() => setOpenTripId(result.trip.id)} />
-                    <Button
-                      label={saved ? 'Saved' : 'Save trip'}
-                      size="small"
-                      variant="outline"
-                      pressedState={saved}
-                      onPress={() => toast(toggleSaved(plan) ? `${result.trip.city} saved to your trips` : `${result.trip.city} removed from your trips`)}
-                    />
-                  </View>
-                </View>
-              </View>
-            </Reveal>
-          ) : null}
+function DestinationPicker() {
+  const { isPhone } = useBreakpoint();
+  const { plannedTripId, setPlannedTripId } = useCollector();
+  return (
+    <View style={{ gap: 14 }}>
+      <Text id="plan-destination" role="heading" aria-level={4} style={styles.heading}>Destination</Text>
+      <View style={{ height: isPhone ? 220 : 280, overflow: 'hidden' }}>
+        {trips.map((trip) => (
+          <View key={trip.id} aria-hidden style={[StyleSheet.absoluteFill, css({ opacity: trip.id === plannedTripId ? 1 : 0, transition: 'opacity 1s' })]}>
+            <Photo id={trip.id} sizes="(max-width: 1000px) 100vw, 50vw" alt="" near={trip.id === plannedTripId} style={{ flex: 1 }} />
+          </View>
+        ))}
+        <Shade gradient="linear-gradient(to top, rgba(20,18,15,.82), rgba(20,18,15,0) 55%)" />
+        <View dataSet={{ tone: 'dark' }} role="radiogroup" aria-labelledby="plan-destination" style={styles.places}>
+          {trips.map((trip) => {
+            const selected = trip.id === plannedTripId;
+            return (
+              <Pressable key={trip.id} role="radio" aria-checked={selected} onPress={() => setPlannedTripId(trip.id)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                {({ hovered }) => (
+                  <Text
+                    dataSet={{ cq: 'link', quiet: selected ? undefined : 'yes' }}
+                    style={{ fontFamily: font.medium, fontSize: isPhone ? 18 : 21, lineHeight: 30, letterSpacing: -0.4, color: color.ivory, opacity: selected || hovered ? 1 : 0.72 }}
+                  >
+                    {trip.city}
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })}
         </View>
       </View>
     </View>
   );
 }
 
+function WishlistEditor() {
+  const { isPhone } = useBreakpoint();
+  const { wishlist, addWish, removeWish, foundWish } = useCollector();
+  const toast = useToast();
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState<CategoryId | null>(null);
+  const [error, setError] = useState('');
+
+  const add = () => {
+    const clean = name.trim();
+    if (!clean || !category) {
+      setError(!clean ? 'Name the item so you can recognise it on your list.' : 'Choose the closest category.');
+      document.getElementById(!clean ? 'wish-name' : 'wish-category')?.focus();
+      return;
+    }
+    addWish(clean, category);
+    toast(`${clean} added to your wishlist`);
+    setName('');
+    setCategory(null);
+    setError('');
+    document.getElementById('wish-name')?.focus();
+  };
+
+  return (
+    <View style={{ gap: 6 }}>
+      <Text role="heading" aria-level={4} style={styles.heading}>Wishlist</Text>
+      {wishlist.length === 0 ? (
+        <Body style={{ paddingVertical: 18 }}>Nothing on your list yet. Add something you have been looking for and the day will make room for it.</Body>
+      ) : (
+        <View role="list">
+          {wishlist.map((item) => (
+            <View key={item.id} role="listitem">
+              <Reveal from="left" show duration={800}>
+                <WishRow
+                  item={item}
+                  onFound={() => {
+                    foundWish(item.id);
+                    toast(`${item.name} moved to your collection`);
+                  }}
+                  onRemove={() => {
+                    removeWish(item.id);
+                    toast(`${item.name} removed`);
+                  }}
+                />
+              </Reveal>
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={{ flexDirection: isPhone ? 'column' : 'row', alignItems: isPhone ? 'stretch' : 'flex-end', gap: isPhone ? 14 : 22, marginTop: 16, zIndex: 2 }}>
+        <View style={isPhone ? undefined : { flex: 1.1 }}>
+          <TextField id="wish-name" label="Add an item" placeholder="Enamel pin, 1960s" value={name} onChange={setName} onSubmit={add} invalid={!!error && !name.trim()} describedBy="wish-error" />
+        </View>
+        <View style={[{ zIndex: 2 }, !isPhone && { flex: 1 }]}>
+          <CategoryField id="wish-category" label="Category" placeholder="Choose one" value={category} onChange={setCategory} describedBy="wish-error" />
+        </View>
+        <Button label="Add" small variant="lineDark" hint="Add to wishlist" onPress={add} wide={isPhone} style={!isPhone && { alignSelf: 'flex-end' }} />
+      </View>
+      <Text id="wish-error" role="alert" style={{ fontFamily: font.regular, fontSize: 15, lineHeight: 22, minHeight: 22, color: color.danger }}>{error}</Text>
+    </View>
+  );
+}
+
+function WishRow({ item, onFound, onRemove }: { item: WishlistItem; onFound: () => void; onRemove: () => void }) {
+  return (
+    <View style={styles.wish}>
+      <Photo id={item.photo} sizes="64px" alt="" style={{ width: 64, height: 64 }} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.strong}>{item.name}</Text>
+        <Label>{categoryLabel(item.category)}</Label>
+      </View>
+      <TextLink label="Found it" size={15} hint={`Found it: ${item.name}`} onPress={onFound} style={{ alignSelf: 'center' }} />
+      <RoundButton icon="close" tone="light" size={44} label={`Remove ${item.name}`} onPress={onRemove} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  shadow: { borderRadius: 16, boxShadow: '0 30px 50px -28px rgba(20,33,63,.55), 0 2px 4px rgba(20,33,63,.12)' },
-  ticket: { borderRadius: 16, backgroundColor: color.card },
-  stub: { backgroundColor: color.cobalt, alignItems: 'center', justifyContent: 'center' },
-  stubSide: {
-    width: 236, borderTopRightRadius: 16, borderBottomRightRadius: 16, borderLeftWidth: 3, borderStyle: 'dashed', borderColor: color.card,
-  },
-  stubBelow: {
-    padding: 20, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, borderTopWidth: 3, borderStyle: 'dashed', borderColor: color.card,
-  },
-  bite: { position: 'absolute', width: 26, height: 26, borderRadius: 13, backgroundColor: color.paper },
-  result: {
-    backgroundColor: '#FFFFFF', borderBottomLeftRadius: 14, borderBottomRightRadius: 14, overflow: 'hidden',
-    boxShadow: '0 24px 40px -26px rgba(20,33,63,.5), inset 0 14px 14px -14px rgba(20,33,63,.45)',
-  },
+  sheet: { backgroundColor: color.paper, borderRadius: radius, boxShadow: '0 50px 100px -50px rgba(20,18,15,.45), 0 0 0 1px rgba(20,18,15,.1)' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 20, paddingVertical: 28, borderBottomWidth: 1, borderColor: color.lineDark },
+  heading: { fontFamily: font.regular, fontSize: 15, lineHeight: 22, color: color.stone, marginBottom: 14 },
+  strong: { fontFamily: font.medium, fontSize: 17, lineHeight: 25, letterSpacing: -0.2, color: color.ink },
+  time: { width: 50, fontFamily: font.regular, fontSize: 15, lineHeight: 25, color: color.stone },
+  dot: { width: 9, height: 9, borderRadius: 5, marginTop: 8, borderWidth: 1, borderColor: color.stone, backgroundColor: color.paper },
+  leg: { flex: 1, width: 1, marginTop: 6, marginBottom: -2, backgroundColor: 'rgba(20,18,15,.22)' },
+  places: { position: 'absolute', left: 20, right: 20, bottom: 10, flexDirection: 'row', flexWrap: 'wrap', columnGap: 24 },
+  wish: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderColor: color.lineDark },
+  summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 20, paddingVertical: 24, backgroundColor: color.ink, borderBottomLeftRadius: radius, borderBottomRightRadius: radius },
 });

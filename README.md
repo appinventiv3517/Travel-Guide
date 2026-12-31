@@ -2,9 +2,11 @@
 
 A concept website that helps collectors plan trips around the things they love. Every route, stop, and listing is fictional sample data. There is no backend, no API key, and nothing is stored after a refresh.
 
-Built with Expo, Expo Router, React Native Web, React Native Reanimated, and react-native-svg. It targets the browser only.
+Built with Expo, Expo Router, React Native Web, and React Native Reanimated. It targets the browser only.
 
 ## Run it
+
+Needs Node 22.18 or newer.
 
 ```bash
 npm install
@@ -14,24 +16,34 @@ npm start          # dev server at http://localhost:8081
 ```bash
 npm run build      # static files in dist/ (serve with any static host)
 npm run typecheck
-npm test           # planning, date, and route-path logic (needs Node 22.18 or newer)
+npm test           # trip matching, itinerary, and date logic
 ```
 
-## Change the brand
+## Change things
 
-Edit `src/config/brand.json`. The page title, logo text, footer, and in-page copy all read from it. The logo symbol is in `src/components/illustrations/Logo.tsx`, with a matching `public/favicon.svg`. Colours and fonts are in `src/theme/tokens.ts`.
+| To change | Edit |
+| --- | --- |
+| Brand name and lines | `src/config/brand.json` |
+| Colours, fonts, easing | `src/theme/tokens.ts` |
+| Trips, wishlist, collection | `src/data/trips.ts`, `src/data/samples.ts` |
+| Photographs, alt text, crops | `public/photos/`, `src/data/photos.ts` |
 
 ## Where things are
 
 | Path | What it holds |
 | --- | --- |
-| `src/app/` | The Expo Router layout and the landing page |
-| `src/components/sections/` | One file per page section |
-| `src/components/layout/` | Announcement strip, header, footer |
-| `src/components/ui/` | Buttons, fields, drawer and dialog, toast, and motion helpers |
-| `src/components/illustrations/` | All artwork, drawn as SVG |
-| `src/data/` | Fictional sample trips, stops, wishlist, and collection |
-| `src/lib/` | Pure logic: matching trips, building routes, dates, curves |
+| `src/app/` | The Expo Router layout and the homepage |
+| `src/components/sections/` | One file per homepage section, plus the trip panel |
+| `src/components/layout/` | Header, footer, FAQ panel |
+| `src/components/ui/` | Photographs, type, buttons, fields, overlays, motion |
+| `src/components/ui/WalkThrough.tsx` | The scroll-driven walk down the street |
+| `src/lib/` | Pure logic: matching trips, building itineraries, dates |
 | `src/state/` | In-memory saved trips, wishlist, and collection |
 
-Motion goes through `src/components/ui/Motion.tsx`, which switches everything off when the visitor prefers reduced motion.
+All motion switches off when the visitor prefers reduced motion, and the walk becomes a still photograph.
+
+## Photographs
+
+The photographs come from Adobe Stock's free collection and were licensed through the project owner's Adobe account, then colour graded. Adobe Stock licence terms apply: they may be used on this site, but not redistributed as stand-alone files.
+
+For that reason `public/photos/` is ignored by git while this repository is public. Copy the photos into that folder to see the site as designed. Without them, each picture falls back to a dark tone and everything still works. If the repository becomes private, remove the line from `.gitignore` and commit them.

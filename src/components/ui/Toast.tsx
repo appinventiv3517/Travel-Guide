@@ -3,17 +3,16 @@ import { createPortal } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { StarIcon } from '@/components/illustrations/Icons';
 import { smooth } from '@/components/ui/Motion';
-import { TagText } from '@/components/ui/Type';
+import { Label } from '@/components/ui/Type';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
-import { color, font, shadow } from '@/theme/tokens';
+import { color, radius } from '@/theme/tokens';
 
 const ToastContext = createContext<(message: string) => void>(() => {});
 
 export const useToast = () => use(ToastContext);
 
-/** One ticket-shaped message, announced politely. It sits over the header on phones, clear of the drawer's buttons. */
+/** One short message, announced politely. It sits at the top on phones, clear of the drawer's buttons. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const { isPhone } = useBreakpoint();
   const [message, setMessage] = useState('');
@@ -24,7 +23,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setMessage(next);
     setOpen(true);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(false), 3600);
+    timer.current = setTimeout(() => setOpen(false), 3400);
   }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -33,21 +32,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext value={show}>
       {children}
       {createPortal(
-        <View role="status" aria-live="polite" style={[styles.dock, isPhone ? { top: 11 } : { bottom: 24 }]}>
+        <View role="status" aria-live="polite" style={[styles.dock, isPhone ? { top: 12 } : { bottom: 28 }]}>
           <Animated.View
-            style={{
-              opacity: open ? 1 : 0,
-              transform: [{ translateY: open ? 0 : isPhone ? -40 : 40 }, { rotate: open ? '0deg' : '-4deg' }],
-              transitionProperty: ['opacity', 'transform'],
-              transitionDuration: 380,
-              transitionTimingFunction: smooth,
-              filter: 'drop-shadow(0 12px 18px rgba(20,33,63,.35))' as never,
-            }}
+            style={[
+              styles.message,
+              {
+                opacity: open ? 1 : 0,
+                transform: [{ translateY: open ? 0 : isPhone ? -20 : 20 }],
+                transitionProperty: ['opacity', 'transform'],
+                transitionDuration: 500,
+                transitionTimingFunction: smooth,
+              },
+            ]}
           >
-            <View dataSet={{ cq: 'notch' }} style={styles.ticket}>
-              <StarIcon size={18} tint={color.ink} />
-              <TagText style={{ fontFamily: font.bodyBold, fontSize: 15, letterSpacing: 0, flexShrink: 1 }}>{message}</TagText>
-            </View>
+            <View style={styles.mark} />
+            <Label tint={color.ivory} style={{ fontSize: 15, lineHeight: 22, flexShrink: 1 }}>{message}</Label>
           </Animated.View>
         </View>,
         document.body,
@@ -57,11 +56,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  dock: {
-    position: 'fixed' as never, left: 16, right: 16, zIndex: 10001, alignItems: 'center', pointerEvents: 'none',
+  dock: { position: 'fixed' as never, left: 16, right: 16, zIndex: 10001, alignItems: 'center', pointerEvents: 'none' },
+  message: {
+    flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 50, paddingHorizontal: 22, paddingVertical: 12, maxWidth: 480,
+    borderRadius: radius, backgroundColor: color.coal, borderWidth: 1, borderColor: color.lineLight, boxShadow: '0 20px 50px -12px rgba(0,0,0,.6)',
   },
-  ticket: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 24, paddingVertical: 10,
-    borderRadius: 6, backgroundColor: color.yellow, boxShadow: shadow.paper, maxWidth: 460,
-  },
+  mark: { width: 7, height: 7, borderRadius: 4, backgroundColor: color.accent },
 });

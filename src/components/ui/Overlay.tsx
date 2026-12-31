@@ -2,26 +2,27 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { CloseIcon } from '@/components/illustrations/Icons';
+import { RoundButton } from '@/components/ui/Controls';
 import { smooth } from '@/components/ui/Motion';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { color, shadow } from '@/theme/tokens';
+import { color } from '@/theme/tokens';
 
 type Props = {
   visible: boolean;
   onClose: () => void;
   /** id of the heading inside that names the dialog. */
   labelledBy: string;
-  kind: 'drawer' | 'dialog';
   children: ReactNode;
   footer?: ReactNode;
+  /** The close button sits over a photograph. */
+  overPhoto?: boolean;
 };
 
-const exitMs = 320;
+const exitMs = 420;
 
-/** Side drawer (a bottom sheet on phones) or centred dialog, with focus kept inside. */
-export function Overlay({ visible, onClose, labelledBy, kind, children, footer }: Props) {
+/** Panel from the right on wide screens and from below on phones, with focus kept inside. */
+export function Overlay({ visible, onClose, labelledBy, children, footer, overPhoto }: Props) {
   const { isPhone } = useBreakpoint();
   const reduced = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
@@ -60,58 +61,36 @@ export function Overlay({ visible, onClose, labelledBy, kind, children, footer }
 
   if (!mounted) return null;
 
-  const sheet = kind === 'drawer' && isPhone;
-  const closedTransform = sheet
-    ? [{ translateX: 0 }, { translateY: 700 }, { scale: 1 }]
-    : kind === 'drawer'
-      ? [{ translateX: 560 }, { translateY: 0 }, { scale: 1 }]
-      : [{ translateX: 0 }, { translateY: 24 }, { scale: 0.94 }];
-
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} aria-labelledby={labelledBy}>
-      <View style={[styles.frame, kind === 'dialog' ? styles.center : sheet ? styles.bottom : styles.side]}>
+      <View style={[styles.frame, isPhone ? { justifyContent: 'flex-end' } : { alignItems: 'flex-end' }]}>
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: 'rgba(20,33,63,0.62)', opacity: open ? 1 : 0, transitionProperty: 'opacity', transitionDuration: exitMs },
+            { backgroundColor: 'rgba(12,10,8,0.7)', opacity: open ? 1 : 0, transitionProperty: 'opacity', transitionDuration: exitMs },
           ]}
         >
           {/* Escape and the close button cover keyboard and screen reader users. */}
           <Pressable tabIndex={-1} aria-hidden onPress={onClose} style={{ flex: 1, cursor: 'auto' as never }} />
         </Animated.View>
         <Animated.View
+          dataSet={{ tone: 'light' }}
           style={[
-            styles.panel,
-            kind === 'dialog' && styles.dialog,
-            kind === 'drawer' && (sheet ? styles.sheet : styles.drawer),
+            { backgroundColor: color.ivory, overflow: 'hidden' },
+            isPhone ? { width: '100%', maxHeight: '92%' } : { width: 620, maxWidth: '92%', height: '100%' },
             {
-              opacity: open || kind === 'drawer' ? 1 : 0,
-              transform: open ? [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] : closedTransform,
-              transitionProperty: ['transform', 'opacity'],
-              transitionDuration: open ? 480 : exitMs,
+              transform: [{ translateX: open || isPhone ? 0 : 640 }, { translateY: open || !isPhone ? 0 : 760 }],
+              transitionProperty: 'transform',
+              transitionDuration: open ? 800 : exitMs,
               transitionTimingFunction: smooth,
             },
           ]}
         >
           <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{children}</ScrollView>
           {footer}
-          <Pressable role="button" aria-label="Close" onPress={onClose} style={styles.close}>
-            {({ hovered, pressed }) => (
-              <Animated.View
-                style={[
-                  styles.closeFace,
-                  {
-                    transform: [{ rotate: hovered ? '90deg' : '0deg' }, { scale: pressed ? 0.88 : 1 }],
-                    transitionProperty: 'transform',
-                    transitionDuration: 300,
-                    transitionTimingFunction: smooth,
-                  },
-                ]}
-              >
-                <CloseIcon />
-              </Animated.View>
-            )}
-          </Pressable>
+          <View style={{ position: 'absolute', top: 18, right: 18 }}>
+            <RoundButton icon="close" label="Close" tone={overPhoto ? 'glass' : 'light'} onPress={onClose} />
+          </View>
         </Animated.View>
       </View>
     </Modal>
@@ -120,16 +99,4 @@ export function Overlay({ visible, onClose, labelledBy, kind, children, footer }
 
 const styles = StyleSheet.create({
   frame: { position: 'fixed' as never, top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' },
-  center: { alignItems: 'center', justifyContent: 'center', padding: 20 },
-  bottom: { justifyContent: 'flex-end' },
-  side: { alignItems: 'flex-end' },
-  panel: { backgroundColor: color.paper, boxShadow: shadow.lifted, overflow: 'hidden' },
-  dialog: { width: '100%', maxWidth: 480, maxHeight: '92%', borderRadius: 14 },
-  drawer: { width: 540, maxWidth: '92%', height: '100%' },
-  sheet: { width: '100%', maxHeight: '90%', borderTopLeftRadius: 18, borderTopRightRadius: 18 },
-  close: { position: 'absolute', top: 14, right: 14, width: 44, height: 44, borderRadius: 22 },
-  closeFace: {
-    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: color.card, boxShadow: shadow.paper,
-  },
 });

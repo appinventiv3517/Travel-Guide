@@ -2,139 +2,136 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type HostInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { Logo } from '@/components/illustrations/Logo';
-import { Button } from '@/components/ui/Button';
-import { Reveal, smooth, springy } from '@/components/ui/Motion';
-import { TagText } from '@/components/ui/Type';
+import { Button, TextLink } from '@/components/ui/Controls';
+import { Reveal, smooth } from '@/components/ui/Motion';
 import { brand } from '@/config/brand';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { scrollToSection, type SectionId } from '@/lib/scroll';
-import { useCollector } from '@/state/CollectorContext';
-import { color, font, pageMax } from '@/theme/tokens';
+import { color, css, font, headerHeight, pageMax } from '@/theme/tokens';
 
 export const navLinks: { label: string; target: SectionId }[] = [
-  { label: 'Explore', target: 'explore' },
-  { label: 'How it works', target: 'how-it-works' },
+  { label: 'Discover', target: 'discover' },
+  { label: 'Plan a trip', target: 'plan' },
   { label: 'My collection', target: 'collection' },
-  { label: 'Saved trips', target: 'saved-trips' },
 ];
 
-type JumpEvent = { preventDefault?: () => void };
-
-/** An in-page link: a real anchor that scrolls smoothly and moves focus to its section. */
-export function JumpLink({ label, target, tint = color.ink, size = 16, onJump, count }: {
-  label: string; target: SectionId; tint?: string; size?: number; onJump?: () => void; count?: number;
-}) {
+export function Wordmark({ size = 21 }: { size?: number }) {
   return (
     <Pressable
       role="link"
-      href={`#${target}`}
+      href="#top"
+      aria-label={`${brand.name}, back to top`}
       onPress={(event) => {
-        (event as unknown as JumpEvent).preventDefault?.();
-        onJump?.();
-        scrollToSection(target);
+        (event as unknown as { preventDefault?: () => void }).preventDefault?.();
+        scrollToSection('top');
       }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, borderRadius: 4 }}
+      style={{ minHeight: 44, justifyContent: 'center' }}
     >
-      <Text dataSet={{ cq: 'link' }} style={{ fontFamily: size > 24 ? font.display : font.bodyMedium, fontSize: size, lineHeight: size * 1.45, color: tint }}>
-        {label}
-      </Text>
-      {count ? (
-        // Remounting on change replays the pop.
-        <Reveal key={count} from="stamp" duration={320} style={styles.count}>
-          <TagText style={{ fontSize: 15, lineHeight: 18 }}>{count}</TagText>
-        </Reveal>
-      ) : null}
+      <Text style={{ fontFamily: font.medium, fontSize: size, lineHeight: size * 1.2, letterSpacing: size * -0.03, color: color.ivory }}>{brand.name}</Text>
     </Pressable>
   );
 }
 
 function MenuBars({ open }: { open: boolean }) {
-  const bar = (transform: { translateY: number; rotate: string }, opacity = 1) => (
+  const bar = (y: number, rotate: string) => (
     <Animated.View
       style={{
-        position: 'absolute', width: 22, height: 3, borderRadius: 2, backgroundColor: color.ink, opacity,
-        transform: [{ translateY: transform.translateY }, { rotate: transform.rotate }],
-        transitionProperty: ['transform', 'opacity'], transitionDuration: 300, transitionTimingFunction: springy,
+        position: 'absolute', width: 24, height: 1.5, backgroundColor: color.ivory,
+        transform: [{ translateY: y }, { rotate }],
+        transitionProperty: 'transform', transitionDuration: 520, transitionTimingFunction: smooth,
       }}
     />
   );
   return (
-    <View style={styles.menuButton}>
-      {bar(open ? { translateY: 0, rotate: '45deg' } : { translateY: -7, rotate: '0deg' })}
-      {bar({ translateY: 0, rotate: '0deg' }, open ? 0 : 1)}
-      {bar(open ? { translateY: 0, rotate: '-45deg' } : { translateY: 7, rotate: '0deg' })}
+    <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      {bar(open ? 0 : -4, open ? '45deg' : '0deg')}
+      {bar(open ? 0 : 4, open ? '-45deg' : '0deg')}
     </View>
   );
 }
 
 export function Header() {
   const { width, gutter } = useBreakpoint();
-  const { saved } = useCollector();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const header = useRef<HostInstance>(null);
-  const compact = width < 940;
+  const compact = width < 860;
   const open = menuOpen && compact;
 
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 48);
+    const update = () => setScrolled(window.scrollY > 60);
     update();
     window.addEventListener('scroll', update, { passive: true });
     return () => window.removeEventListener('scroll', update);
   }, []);
 
+  // While the menu covers the page, nothing behind it can be reached.
   useEffect(() => {
     if (!open) return;
     const element = header.current as unknown as HTMLElement;
+    const main = document.getElementById('content');
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setMenuOpen(false);
       element.querySelector<HTMLElement>('[aria-controls="site-menu"]')?.focus();
     };
-    const onPointer = (event: PointerEvent) => {
-      if (!element.contains(event.target as Node)) setMenuOpen(false);
-    };
+    main?.setAttribute('inert', '');
+    document.documentElement.style.overflow = 'hidden';
     document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onPointer);
     return () => {
+      main?.removeAttribute('inert');
+      document.documentElement.style.overflow = '';
       document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onPointer);
     };
   }, [open]);
 
-  const plan = () => {
+  const go = (target: SectionId) => {
     setMenuOpen(false);
-    scrollToSection('planner', 'destination');
+    // Let the page become scrollable again before moving.
+    requestAnimationFrame(() => scrollToSection(target));
   };
 
   return (
-    <View role="banner" ref={header} style={styles.header}>
-      <Animated.View
+    <View role="banner" ref={header} dataSet={{ tone: 'dark' }} style={styles.header}>
+      <View
         style={[
           StyleSheet.absoluteFill,
-          {
-            backgroundColor: color.paper,
-            boxShadow: scrolled || open ? '0 10px 24px -18px rgba(20,33,63,.6)' : '0 0 0 0 rgba(20,33,63,0)',
-            transitionProperty: 'boxShadow',
-            transitionDuration: 250,
-          },
+          css({
+            backgroundColor: scrolled && !open ? 'rgba(20,18,15,.9)' : 'rgba(20,18,15,0)',
+            backdropFilter: scrolled && !open ? 'blur(18px)' : 'none',
+            borderBottomWidth: 1,
+            borderColor: scrolled && !open ? color.lineLight : 'rgba(243,238,228,0)',
+            transition: 'background-color .5s, border-color .5s',
+          }),
         ]}
       />
+      <View
+        id="site-menu"
+        inert={!open}
+        style={[
+          styles.menu,
+          css({
+            height: '100svh',
+            clipPath: open ? 'inset(0 0 0 0)' : 'inset(0 0 100% 0)',
+            visibility: open ? 'visible' : 'hidden',
+            transition: `clip-path .8s cubic-bezier(.7,0,.2,1), visibility 0s ${open ? '0s' : '.8s'}`,
+          }),
+          { paddingHorizontal: gutter },
+        ]}
+      >
+        <View role="navigation" aria-label="Menu" style={{ flex: 1, justifyContent: 'center', gap: 10 }}>
+          {navLinks.map((link, index) => (
+            <Reveal key={link.target} show={open} delay={260 + index * 90}>
+              <TextLink label={link.label} href={`#${link.target}`} size={44} quiet tint={color.ivory} onPress={() => go(link.target)} />
+            </Reveal>
+          ))}
+        </View>
+        <Reveal show={open} delay={560} style={{ paddingBottom: 36 }}>
+          <Button label="Start exploring" wide onPress={() => go('trips')} />
+        </Reveal>
+      </View>
       <View style={[styles.bar, { maxWidth: pageMax + gutter * 2, paddingHorizontal: gutter }]}>
-        <Pressable
-          role="link"
-          href="#top"
-          aria-label={`${brand.name}, back to top`}
-          onPress={(event) => {
-            (event as unknown as JumpEvent).preventDefault?.();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          style={{ borderRadius: 6 }}
-        >
-          {({ hovered }) => <Logo turned={hovered || scrolled} />}
-        </Pressable>
-
+        <Wordmark />
         {compact ? (
           <Pressable
             role="button"
@@ -142,67 +139,27 @@ export function Header() {
             aria-expanded={open}
             aria-controls="site-menu"
             onPress={() => setMenuOpen(!open)}
-            style={{ borderRadius: 24 }}
+            style={{ marginRight: -12 }}
           >
             <MenuBars open={open} />
           </Pressable>
         ) : (
-          <>
-            <View role="navigation" aria-label="Main" style={{ flexDirection: 'row', gap: 32, marginLeft: 'auto', marginRight: 32 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 36 }}>
+            <View role="navigation" aria-label="Main" style={{ flexDirection: 'row', gap: 32 }}>
               {navLinks.map((link) => (
-                <JumpLink key={link.target} {...link} count={link.target === 'saved-trips' ? saved.length : 0} />
+                <TextLink key={link.target} label={link.label} href={`#${link.target}`} size={15} quiet tint={color.ivory} onPress={() => go(link.target)} />
               ))}
             </View>
-            <Button label="Plan a trip" size="small" onPress={plan} style={{ alignSelf: 'center' }} />
-          </>
+            <Button label="Start exploring" small variant="lineLight" onPress={() => go('trips')} style={{ alignSelf: 'center' }} />
+          </View>
         )}
       </View>
-
-      {compact ? (
-        <Animated.View
-          id="site-menu"
-          inert={!open}
-          style={[
-            styles.menu,
-            {
-              paddingHorizontal: gutter,
-              opacity: open ? 1 : 0,
-              transform: [{ translateY: open ? 0 : -18 }],
-              pointerEvents: open ? 'auto' : 'none',
-              transitionProperty: ['opacity', 'transform'],
-              transitionDuration: open ? 320 : 200,
-              transitionTimingFunction: smooth,
-            },
-          ]}
-        >
-          <View role="navigation" aria-label="Main" style={{ gap: 4 }}>
-            {navLinks.map((link, index) => (
-              <Reveal key={link.target} from="left" show={open} delay={index * 60} duration={420}>
-                <JumpLink
-                  {...link}
-                  size={30}
-                  onJump={() => setMenuOpen(false)}
-                  count={link.target === 'saved-trips' ? saved.length : 0}
-                />
-              </Reveal>
-            ))}
-          </View>
-          <Reveal from="up" show={open} delay={260} duration={420} style={{ marginTop: 20 }}>
-            <Button label="Plan a trip" onPress={plan} wide />
-          </Reveal>
-        </Animated.View>
-      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { position: 'sticky' as never, top: 0, zIndex: 50 },
-  bar: { width: '100%', marginHorizontal: 'auto', minHeight: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  count: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: color.yellow },
-  menuButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  menu: {
-    position: 'absolute', top: '100%', left: 0, right: 0, paddingTop: 12, paddingBottom: 28,
-    backgroundColor: color.paper, boxShadow: '0 24px 30px -20px rgba(20,33,63,.5)',
-  },
+  header: { position: 'fixed' as never, top: 0, left: 0, right: 0, zIndex: 50 },
+  bar: { width: '100%', marginHorizontal: 'auto', height: headerHeight, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  menu: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: headerHeight, backgroundColor: color.ink },
 });

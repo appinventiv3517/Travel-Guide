@@ -1,39 +1,32 @@
 export const color = {
-  paper: '#FBF4E2',
-  manila: '#F1E3C2',
-  card: '#FFFCF4',
-  ink: '#14213F',
-  inkSoft: '#46506B',
-  cobalt: '#2340E0',
-  cobaltDeep: '#172FB4',
-  sky: '#DCE4FC',
-  yellow: '#F8C537',
-  mint: '#A6DBBF',
-  line: 'rgba(20, 33, 63, 0.18)',
-  onInkSoft: '#C3CBE2',
-  onInkLine: 'rgba(251, 244, 226, 0.22)',
+  ink: '#14120F',
+  coal: '#1F1C18',
+  ivory: '#F3EEE4',
+  paper: '#FAF7F0',
+  sand: '#E2D9C9',
+  stone: '#6A6257',
+  ash: '#B9B0A2',
+  /** Verdigris, the green that grows on old brass. The only accent. */
+  accent: '#8FB3A4',
+  accentDeep: '#2F5A4C',
+  lineDark: 'rgba(20, 18, 15, 0.16)',
+  lineLight: 'rgba(243, 238, 228, 0.2)',
+  danger: '#9A2E1F',
 } as const;
 
 export const font = {
-  display: 'Caprasimo_400Regular',
-  body: 'HankenGrotesk_400Regular',
-  bodyMedium: 'HankenGrotesk_500Medium',
-  bodyBold: 'HankenGrotesk_700Bold',
-  tag: 'SofiaSansExtraCondensed_600SemiBold',
-  hand: 'ReenieBeanie_400Regular',
-} as const;
-
-export const space = (n: number) => n * 4;
-
-export const shadow = {
-  paper: '0 1px 1px rgba(20,33,63,.10), 0 10px 24px -10px rgba(20,33,63,.28)',
-  lifted: '0 2px 2px rgba(20,33,63,.10), 0 28px 44px -18px rgba(20,33,63,.42)',
+  regular: 'SchibstedGrotesk_400Regular',
+  medium: 'SchibstedGrotesk_500Medium',
 } as const;
 
 export const ease = {
-  out: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-  spring: 'cubic-bezier(0.34, 1.5, 0.5, 1)',
-  inOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
+  out: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  inOut: 'cubic-bezier(0.7, 0, 0.2, 1)',
 } as const;
 
-export const pageMax = 1240;
+export const radius = 3;
+export const pageMax = 1320;
+export const headerHeight = 72;
+
+/** Browser-only CSS (clip paths, svh units, filters) that React Native's style types do not list. */
+export const css = (style: Record<string, unknown>) => style as object;

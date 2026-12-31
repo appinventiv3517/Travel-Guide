@@ -1,138 +1,121 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 
-import { TripCard } from '@/components/sections/TripCard';
-import { ItemArt } from '@/components/illustrations/ItemArt';
-import { TextButton } from '@/components/ui/Fields';
-import { Reveal, smooth } from '@/components/ui/Motion';
-import { Section, SectionIntro } from '@/components/ui/Section';
+import { Button, RoundButton, TextLink } from '@/components/ui/Controls';
+import { Reveal } from '@/components/ui/Motion';
+import { Photo, Shade } from '@/components/ui/Photo';
+import { Container, Section } from '@/components/ui/Section';
 import { useToast } from '@/components/ui/Toast';
-import { Body, Heading, TagText } from '@/components/ui/Type';
-import { getTrip } from '@/data/trips';
+import { Body, Label, Title } from '@/components/ui/Type';
+import { categoryLabel } from '@/data/categories';
+import { featuredTrips, type Trip } from '@/data/trips';
 import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { filterTrips } from '@/lib/planner';
-import { useCollector } from '@/state/CollectorContext';
-import { color, font } from '@/theme/tokens';
+import { savedFromTrip, useCollector } from '@/state/CollectorContext';
+import { color, css, ease } from '@/theme/tokens';
 
-const swapMs = 190;
-
+/** Three tall photographs side by side. Hover widens one; choosing a category folds the others away. */
 export function FeaturedTrips() {
   const { isDesktop, isPhone } = useBreakpoint();
-  const { category } = useCollector();
-  const [shown, setShown] = useState(category);
-  const leaving = shown !== category;
-
-  // Let the old hand leave the table before dealing the new one.
-  useEffect(() => {
-    if (shown === category) return;
-    const timer = setTimeout(() => setShown(category), swapMs);
-    return () => clearTimeout(timer);
-  }, [category, shown]);
-
-  const visible = filterTrips(shown);
-  const sideBySide = !isPhone && (!isDesktop || visible.length === 1);
+  const { category, setCategory } = useCollector();
+  const [active, setActive] = useState<string | null>(null);
+  const matches = filterTrips(category);
 
   return (
-    <Section id="trips" labelledBy="trips-title" style={{ paddingTop: isPhone ? 48 : 72 }}>
-      <SectionIntro
-        id="trips-title"
-        from="right"
-        title="Trips with a little more treasure in them."
-        text="A few sample routes to get your collecting instincts moving."
-      />
-      <Animated.View
-        style={{
-          flexDirection: isDesktop ? 'row' : 'column',
-          alignItems: 'stretch',
-          gap: isDesktop ? 28 : 32,
-          marginTop: 44,
-          minHeight: isDesktop ? 520 : undefined,
-          opacity: leaving ? 0 : 1,
-          transform: [{ translateY: leaving ? 18 : 0 }],
-          transitionProperty: ['opacity', 'transform'],
-          transitionDuration: leaving ? swapMs : 1,
-          transitionTimingFunction: smooth,
-        }}
-      >
-        {visible.map((trip, index) => (
-          <Reveal
-            key={`${shown ?? 'all'}-${trip.id}`}
-            from={(['left', 'up', 'right'] as const)[index]}
-            delay={index * 110}
-            style={[{ flex: 1 }, !isDesktop && { flex: undefined }]}
-          >
-            <TripCard trip={trip} wide={sideBySide} />
+    <Section id="trips" labelledBy="trips-title" tone="dark" style={{ paddingTop: isPhone ? 48 : 88 }}>
+      <Container>
+        <View style={{ flexDirection: isDesktop ? 'row' : 'column', alignItems: isDesktop ? 'flex-end' : 'flex-start', justifyContent: 'space-between', gap: 22 }}>
+          <Title id="trips-title" level={2} size="section" tint={color.ivory} rise style={{ maxWidth: 720 }}>Go where the good finds are.</Title>
+          <Reveal delay={200} style={{ maxWidth: 380, paddingBottom: isDesktop ? 10 : 0 }}>
+            <Body large tint={color.ash}>Explore sample journeys shaped around the things collectors love.</Body>
           </Reveal>
-        ))}
-      </Animated.View>
-      <Reveal from="up" delay={120}>
-        <Body style={{ marginTop: 26, fontSize: 15, maxWidth: 760 }}>
-          Every route and stop here is fictional demo content. No real venues, sellers, or event dates are shown.
-        </Body>
-      </Reveal>
-      <SavedTrips />
+        </View>
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 22, minHeight: 44, marginTop: isPhone ? 24 : 40, marginBottom: 10 }}>
+          <View aria-live="polite" style={{ flexShrink: 1 }}>
+            <Label tint={color.ash} style={{ fontSize: 15 }}>
+              {category
+                ? `${categoryLabel(category)}: ${matches.length} of ${featuredTrips.length} sample trips`
+                : 'Sample demo data. The cities are real, but these routes and stops are not.'}
+            </Label>
+          </View>
+          {category ? <TextLink label="Show all trips" size={15} tint={color.ivory} onPress={() => setCategory(null)} /> : null}
+        </View>
+
+        <Reveal duration={1300}>
+          <View style={isDesktop ? { flexDirection: 'row', height: 660 } : undefined} onPointerLeave={() => setActive(null)}>
+            {featuredTrips.map((trip) => (
+              <Panel
+                key={trip.id}
+                trip={trip}
+                shown={matches.includes(trip)}
+                last={trip === matches[matches.length - 1]}
+                alone={matches.length === 1}
+                active={active === trip.id}
+                onActive={() => setActive(trip.id)}
+              />
+            ))}
+          </View>
+        </Reveal>
+      </Container>
     </Section>
   );
 }
 
-function SavedTrips() {
-  const { saved, toggleSaved, setOpenTripId } = useCollector();
-  const { isPhone } = useBreakpoint();
+function Panel({ trip, shown, last, alone, active, onActive }: { trip: Trip; shown: boolean; last: boolean; alone: boolean; active: boolean; onActive: () => void }) {
+  const { isDesktop, isPhone } = useBreakpoint();
+  const { setOpenTripId, isSaved, toggleSaved } = useCollector();
   const toast = useToast();
+  const entry = savedFromTrip(trip);
+
+  // Pointer convenience only. The "View trip" button is the accessible way in.
+  const openFromPanel = (event: { target: unknown }) => {
+    if (!(event.target as HTMLElement).closest('button')) setOpenTripId(trip.id);
+  };
+
+  const move = `.95s ${ease.inOut}`;
+  const size = isDesktop
+    ? { flexGrow: shown ? (active && !alone ? 1.5 : 1) : 0, flexBasis: 0, minWidth: 0, marginRight: shown && !last ? 14 : 0, transition: `flex-grow ${move}, margin ${move}, opacity .5s` }
+    : { height: shown ? (isPhone ? 480 : 520) : 0, marginBottom: shown && !last ? 14 : 0, transition: `height ${move}, margin ${move}, opacity .5s` };
+
   return (
-    <View id="saved-trips" role="region" aria-labelledby="saved-title" style={styles.shelf}>
-      <Reveal from="left">
-        <Heading id="saved-title" level={2} size="card">Saved trips</Heading>
-      </Reveal>
-      {saved.length === 0 ? (
-        <Reveal from="up" delay={90}>
-          <View style={styles.empty}>
-            <ItemArt id="unexpected" size={64} />
-            <Body style={{ flex: 1 }}>Nothing saved yet. Tap the ribbon on a trip, or save the map route below, and it will wait here.</Body>
-          </View>
-        </Reveal>
-      ) : (
-        <View role="list" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
-          {saved.map((plan) => (
-            <View key={plan.id} role="listitem" style={isPhone && { width: '100%' }}>
-              <Reveal from="pin" duration={520}>
-                <View dataSet={{ cq: 'notch' }} style={styles.ticket}>
-                  <ItemArt id={plan.tripId ? getTrip(plan.tripId).primary : 'unexpected'} size={52} />
-                  <View style={{ flexShrink: 1 }}>
-                    <TagText style={{ fontFamily: font.bodyBold, fontSize: 16, letterSpacing: 0 }}>{plan.title}</TagText>
-                    <TagText tint={color.inkSoft}>{plan.detail}</TagText>
-                    <View style={{ flexDirection: 'row', gap: 16 }}>
-                      {plan.tripId ? (
-                        <TextButton label="View" hint={`View ${plan.title}`} onPress={() => setOpenTripId(plan.tripId!)} />
-                      ) : null}
-                      <TextButton
-                        label="Remove"
-                        hint={`Remove ${plan.title}`}
-                        tint={color.inkSoft}
-                        onPress={() => {
-                          toggleSaved(plan);
-                          toast(`${plan.title} removed`);
-                        }}
-                      />
-                    </View>
-                  </View>
-                </View>
-              </Reveal>
-            </View>
-          ))}
+    <View
+      role="article"
+      aria-labelledby={`trip-${trip.id}`}
+      aria-hidden={!shown}
+      inert={!shown}
+      onPointerEnter={onActive}
+      onFocus={onActive}
+      {...({ onClick: openFromPanel } as object)}
+      style={css({ ...size, overflow: 'hidden', opacity: shown ? 1 : 0, cursor: 'pointer' })}
+    >
+      <Photo id={trip.id} sizes={alone ? '100vw' : '(max-width: 1000px) 100vw, 50vw'} alt="" near={active} style={{ flex: 1 }}>
+        <Shade gradient="linear-gradient(to top, rgba(20,18,15,.93) 4%, rgba(20,18,15,.5) 42%, rgba(20,18,15,.08) 68%, rgba(20,18,15,.35))" />
+        <View style={{ position: 'absolute', top: 18, left: 24, right: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Label tint={color.ivory}>Sample trip</Label>
+          <RoundButton
+            icon="bookmark"
+            tone="glass"
+            label={`Save ${trip.city}`}
+            on={isSaved(entry.id)}
+            onPress={() => toast(toggleSaved(entry) ? `${trip.city} saved to your collection` : `${trip.city} removed from your saved trips`)}
+          />
         </View>
-      )}
+        {/* A steady width keeps the text from reflowing while the panel moves. */}
+        <View style={[styles.words, { width: isDesktop ? 384 : '100%' }]}>
+          <Title id={`trip-${trip.id}`} level={3} size="city" tint={color.ivory}>{trip.city}</Title>
+          <View style={{ gap: 2 }}>
+            <Label tint={color.ivory} style={{ fontSize: 17, lineHeight: 24 }}>{trip.theme}</Label>
+            <Label tint={color.sand}>{`${categoryLabel(trip.primary)}, ${trip.length}`}</Label>
+          </View>
+          <Body tint={color.sand} style={{ maxWidth: 340 }}>{trip.copy}</Body>
+          <Button label="View trip" small variant="lineLight" hint={`View trip: ${trip.city}`} onPress={() => setOpenTripId(trip.id)} style={{ marginTop: 6 }} />
+        </View>
+      </Photo>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  shelf: { marginTop: 56, paddingTop: 36, gap: 20, borderTopWidth: 2, borderStyle: 'dashed', borderColor: color.line },
-  empty: {
-    flexDirection: 'row', alignItems: 'center', gap: 18, maxWidth: 560, padding: 18, borderRadius: 10, borderWidth: 2, borderStyle: 'dashed', borderColor: color.line,
-  },
-  ticket: {
-    flexDirection: 'row', alignItems: 'center', gap: 16, paddingLeft: 22, paddingRight: 28, paddingTop: 16, paddingBottom: 6, borderRadius: 6, backgroundColor: '#F4D989',
-  },
+  words: { position: 'absolute', left: 0, bottom: 0, padding: 24, paddingBottom: 26, gap: 12 },
 });

@@ -1,15 +1,15 @@
 import { categoryLabel, type CategoryId } from '../data/categories.ts';
 import type { WishlistItem } from '../data/samples.ts';
-import { trips, type Trip } from '../data/trips.ts';
+import { featuredTrips, trips, type Trip } from '../data/trips.ts';
 
 export type SearchQuery = { destination: string; category: CategoryId | null };
 
 export type SearchResult = { trip: Trip; reason: string };
 
-/** Trips tagged with a category. No category, or "Something unexpected", keeps every trail open. */
+/** Homepage trips tagged with a category. No category keeps them all. */
 export function filterTrips(category: CategoryId | null): Trip[] {
-  if (!category || category === 'unexpected') return trips;
-  return trips.filter((trip) => trip.categories.includes(category));
+  if (!category) return featuredTrips;
+  return featuredTrips.filter((trip) => trip.categories.includes(category));
 }
 
 function tripForPlace(place: string): Trip | undefined {
@@ -23,71 +23,67 @@ function bestTripForCategory(category: CategoryId): Trip {
 }
 
 /** Picks a sample trip for the search form and says honestly why it was picked. */
-export function findRoute({ destination, category }: SearchQuery): SearchResult {
+export function findTrip({ destination, category }: SearchQuery): SearchResult {
   const place = destination.trim();
   const placeTrip = place ? tripForPlace(place) : undefined;
-  const wantsCategory = category !== null && category !== 'unexpected';
+  const wanted = category ? categoryLabel(category).toLowerCase() : null;
 
   if (placeTrip) {
-    if (wantsCategory && !placeTrip.categories.includes(category)) {
+    if (category && !placeTrip.categories.includes(category)) {
       return {
         trip: placeTrip,
-        reason: `Our ${placeTrip.city} sample leans towards ${categoryLabel(placeTrip.primary).toLowerCase()}, so bring your ${categoryLabel(category).toLowerCase()} list along too.`,
+        reason: `Our ${placeTrip.city} sample leans towards ${categoryLabel(placeTrip.primary).toLowerCase()}, so bring your ${wanted} list along too.`,
       };
     }
-    return { trip: placeTrip, reason: `This is the sample route we have for ${placeTrip.city}.` };
+    return { trip: placeTrip, reason: `This is the sample trip we have for ${placeTrip.city}.` };
   }
 
-  const trip = category ? bestTripForCategory(category) : trips[0];
+  const trip = category ? bestTripForCategory(category) : featuredTrips[0];
   if (place) {
-    const link = wantsCategory
-      ? `This one fits ${categoryLabel(category).toLowerCase()} instead.`
-      : 'Here is another trail to try instead.';
-    return { trip, reason: `There is no sample route for “${place}” in this demo. ${link}` };
+    const link = wanted ? `This one suits ${wanted} instead.` : 'Here is another direction to consider.';
+    return { trip, reason: `There is no sample trip for “${place}” in this demo. ${link}` };
   }
-  if (wantsCategory) {
-    return { trip, reason: `A sample route that fits ${categoryLabel(category).toLowerCase()}.` };
-  }
+  if (wanted) return { trip, reason: `A sample trip that suits ${wanted}.` };
   return { trip, reason: 'You left it open, so here is a place to start.' };
 }
 
-export type WishlistRoute = {
-  trip: Trip;
+export type Itinerary = {
+  /** How many wishlist items the trip is tagged for. */
   matched: number;
-  stops: { itemId: string; itemName: string; label: string; detail: string }[];
+  stops: { time: string; label: string; detail: string; items: string[] }[];
 };
 
 const leads: Record<CategoryId, { label: string; detail: string }> = {
-  'trading-cards': { label: 'Card table', detail: 'Browse singles, then ask about binders.' },
-  comics: { label: 'Comic stop', detail: 'Start with the back-issue boxes.' },
-  'vintage-toys': { label: 'Toy corner', detail: 'Check paint, keys, and moving parts.' },
-  'retro-games': { label: 'Game stop', detail: 'Look through loose shelves before boxed ones.' },
-  records: { label: 'Record crate', detail: 'Flip slowly and check both sides.' },
-  antiques: { label: 'Market stop', detail: 'Walk the whole row before you decide.' },
-  watches: { label: 'Clock counter', detail: 'Ask to see it opened and running.' },
-  unexpected: { label: 'Curious shop', detail: 'No plan here. Follow the odd shelf.' },
+  watches: { label: 'Watch counter 01', detail: 'Ask to see it opened and running.' },
+  records: { label: 'Record crates 01', detail: 'Flip slowly and check both sides.' },
+  comics: { label: 'Comic shop 01', detail: 'Start with the back-issue boxes.' },
+  antiques: { label: 'Market row 01', detail: 'Walk the whole row before you decide.' },
+  toys: { label: 'Toy cabinet 01', detail: 'Check paint, keys, and moving parts.' },
+  games: { label: 'Game shop 01', detail: 'Look through loose shelves before boxed ones.' },
 };
 
-/** Builds a demo route: the trip covering most of the list, plus one fictional stop per item. */
-export function buildWishlistRoute(items: WishlistItem[]): WishlistRoute | null {
-  if (items.length === 0) return null;
+const hours = ['09:30', '11:00', '13:30', '15:00', '16:30', '18:00', '19:30'];
 
-  const score = (trip: Trip) => items.filter((item) => trip.categories.includes(item.category)).length;
-  const primaryScore = (trip: Trip) => items.filter((item) => item.category === trip.primary).length;
-  const trip = [...trips].sort((a, b) => score(b) - score(a) || primaryScore(b) - primaryScore(a))[0];
+/** One demo day: arrive, one stop per kind of thing on the wishlist, lunch in the middle, an open hour to finish. */
+export function buildItinerary(trip: Trip, wishlist: WishlistItem[]): Itinerary {
+  const byCategory = new Map<CategoryId, string[]>();
+  for (const { category, name } of wishlist) {
+    byCategory.set(category, [...(byCategory.get(category) ?? []), name]);
+  }
+  // Things the trip suits come first, while there is plenty of day left.
+  const kinds = [...byCategory.keys()].sort(
+    (a, b) => Number(trip.categories.includes(b)) - Number(trip.categories.includes(a)),
+  );
+  const hunts = kinds.slice(0, 4).map((kind) => ({ ...leads[kind], items: byCategory.get(kind) ?? [] }));
+  const middle = Math.ceil(hunts.length / 2);
 
-  const seen = new Map<CategoryId, number>();
-  const stops = items.map((item) => {
-    const count = (seen.get(item.category) ?? 0) + 1;
-    seen.set(item.category, count);
-    const lead = leads[item.category];
-    return {
-      itemId: item.id,
-      itemName: item.name,
-      label: `${lead.label} ${String(count).padStart(2, '0')}`,
-      detail: lead.detail,
-    };
-  });
+  const stops = [
+    { label: `Arrive in ${trip.city}`, detail: 'Drop your bag and get your bearings on foot.', items: [] },
+    ...hunts.slice(0, middle),
+    { label: 'Lunch, unhurried', detail: 'Write down what you saw before you forget where.', items: [] },
+    ...hunts.slice(middle),
+    { label: 'Open hour', detail: 'Left empty on purpose.', items: [] },
+  ].map((stop, index) => ({ time: hours[index], ...stop }));
 
-  return { trip, matched: score(trip), stops };
+  return { matched: wishlist.filter((item) => trip.categories.includes(item.category)).length, stops };
 }

@@ -1,24 +1,17 @@
-export type CategoryId =
-  | 'trading-cards'
-  | 'comics'
-  | 'vintage-toys'
-  | 'retro-games'
-  | 'records'
-  | 'antiques'
-  | 'watches'
-  | 'unexpected';
+import type { PhotoId } from './photos.ts';
 
-export type Category = { id: CategoryId; label: string };
+export type CategoryId = 'watches' | 'records' | 'comics' | 'antiques' | 'toys' | 'games';
+
+/** Each category shares its id with the photograph that represents it. */
+export type Category = { id: CategoryId & PhotoId; label: string };
 
 export const categories: Category[] = [
-  { id: 'trading-cards', label: 'Trading cards' },
-  { id: 'comics', label: 'Comics' },
-  { id: 'vintage-toys', label: 'Vintage toys' },
-  { id: 'retro-games', label: 'Retro games' },
+  { id: 'watches', label: 'Vintage watches' },
   { id: 'records', label: 'Records' },
+  { id: 'comics', label: 'Comics and cards' },
   { id: 'antiques', label: 'Antiques' },
-  { id: 'watches', label: 'Watches' },
-  { id: 'unexpected', label: 'Something unexpected' },
+  { id: 'toys', label: 'Vintage toys' },
+  { id: 'games', label: 'Retro games' },
 ];
 
 export function categoryLabel(id: CategoryId): string {

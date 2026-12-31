@@ -3,10 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/caprasimo": "^0.4.0",
-    "@expo-google-fonts/hanken-grotesk": "^0.4.3",
-    "@expo-google-fonts/reenie-beanie": "^0.4.1",
-    "@expo-google-fonts/sofia-sans-extra-condensed": "^0.4.2",
+    "@expo-google-fonts/schibsted-grotesk": "^0.4.2",
     "expo": "~58.1.5",
     "expo-constants": "~58.0.16",
     "expo-font": "~58.0.12",
