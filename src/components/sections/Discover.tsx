@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, View, type HostInstance } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { Button, TextLink } from '@/components/ui/Controls';
@@ -34,7 +34,12 @@ export function Discover() {
   const reduced = useReducedMotion();
   const { category, setCategory } = useCollector();
   const [preview, setPreview] = useState<CategoryId | null>(null);
-  const shown = preview ?? category ?? 'watches';
+  const box = useRef<HostInstance>(null);
+  // On arrival the objects reel past once, last to first, to show there is more than one.
+  const [reel, setReel] = useState(reduced ? 0 : categories.length - 1);
+  const [arrived, setArrived] = useState(false);
+  const touched = preview ?? category;
+  const shown = touched ?? categories[reel].id;
   const index = categories.findIndex(({ id }) => id === shown);
   const { back, ground, line } = stage[shown];
   const tint = ground === 'dark' ? color.ivory : color.ink;
@@ -43,12 +48,28 @@ export function Discover() {
   const y = useSharedValue(0);
   const lean = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * 26 }, { translateY: y.value * 18 }, { rotate: `${x.value * 3}deg` }] }));
 
-  const box = isDesktop ? Math.min(width * 0.44, height * 0.7) : Math.min(width * 0.86, height * 0.4);
+  useEffect(() => {
+    const watcher = new IntersectionObserver(([entry]) => entry.isIntersecting && setArrived(true), { threshold: 0.45 });
+    watcher.observe(box.current as unknown as HTMLElement);
+    return () => watcher.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!arrived || reel === 0) return;
+    if (touched || reduced) {
+      setReel(0);
+      return;
+    }
+    const timer = setTimeout(() => setReel(reel - 1), 430);
+    return () => clearTimeout(timer);
+  }, [arrived, reel, touched, reduced]);
+
+  const side = isDesktop ? Math.min(width * 0.44, height * 0.7) : Math.min(width * 0.86, height * 0.4);
   const type = isPhone ? 36 : isDesktop ? Math.min(width * 0.05, height * 0.085) : 52;
   const count = category ? filterTrips(category).length : 3;
 
   return (
     <View
+      ref={box}
       id="discover"
       role="region"
       aria-labelledby="discover-title"
@@ -65,24 +86,24 @@ export function Discover() {
 
       <View
         aria-hidden
-        style={[css({ pointerEvents: 'none' }), isDesktop ? { position: 'absolute', right: 0, top: 0, bottom: 0, width: '56%' } : { height: box }]}
+        style={[css({ pointerEvents: 'none' }), isDesktop ? { position: 'absolute', right: 0, top: 0, bottom: 0, width: '56%' } : { height: side }]}
       >
         <Animated.View style={[{ flex: 1 }, lean]}>
           {categories.map(({ id }, at) => {
             const object = objects[categoryObject[id]];
             const { tilt, scale } = stage[id];
             const away = at - index;
-            const side = box * scale * (object.width > object.height ? 1.05 : 1);
+            const length = side * scale * (object.width > object.height ? 1.05 : 1);
             return (
               <View
                 key={id}
                 style={css({
                   position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center',
-                  transform: `translateY(${Math.sign(away) * 115}%) rotate(${tilt + Math.sign(away) * 38}deg)`,
+                  transform: `${isDesktop ? 'translateY' : 'translateX'}(${Math.sign(away) * 115}%) rotate(${tilt + Math.sign(away) * 38}deg)`,
                   transition: `transform 1.1s ${ease.out}, visibility 0s ${away ? '1s' : '0s'}`, visibility: away ? 'hidden' : 'visible',
                 })}
               >
-                <Cutout id={categoryObject[id]} size={`${Math.round(side)}px`} shadow="drop-shadow(0 46px 34px rgba(20,18,15,.4))" />
+                <Cutout id={categoryObject[id]} size={`${Math.round(length)}px`} shadow="drop-shadow(0 46px 34px rgba(20,18,15,.4))" />
               </View>
             );
           })}

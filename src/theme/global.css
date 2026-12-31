@@ -71,6 +71,10 @@ p { text-wrap: pretty; }
 [data-cq='run'] > * > span:first-child { transform: translateX(calc(var(--run, 0) * 46vw)); }
 [data-cq='run'] > * > span:last-child { transform: translateX(calc(var(--run, 0) * 24vw)); }
 
+/* The header's count hops when something is kept. */
+[data-cq='count'] { animation: cq-hop 0.7s cubic-bezier(0.34, 1.4, 0.5, 1); }
+@keyframes cq-hop { from { transform: translateY(-14px) scale(2.2); opacity: 0; } }
+
 /* Reached by keyboard while tucked away, the header comes back. */
 [data-cq='header']:focus-within { transform: none !important; }
 

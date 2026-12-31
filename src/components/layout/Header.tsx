@@ -133,7 +133,7 @@ export function Header() {
               {navLinks.map((link) => (
                 <View key={link.target} style={{ flexDirection: 'row' }}>
                   <TextLink label={link.label} href={`#${link.target}`} quiet tint={tint} onPress={() => go(link.target)} />
-                  {link.target === 'collection' ? <Text role="status" aria-label={`${kept} kept`} style={{ fontFamily: font.medium, fontSize: 12, lineHeight: 16, marginLeft: 4, marginTop: 9, color: tint }}>{kept}</Text> : null}
+                  {link.target === 'collection' ? <Text key={kept} role="status" aria-label={`${kept} kept`} dataSet={{ cq: 'count' }} style={{ fontFamily: font.medium, fontSize: 12, lineHeight: 16, marginLeft: 4, marginTop: 9, color: tint }}>{kept}</Text> : null}
                 </View>
               ))}
             </View>
