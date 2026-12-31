@@ -1,0 +1,73 @@
+/* Web-only finishing touches. Everything targets data-cq hooks set through dataSet. */
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: #f8c537; color: #14213f; }
+
+[id] { scroll-margin-top: 84px; }
+section:focus, [tabindex='-1']:focus { outline: none; }
+
+:focus-visible {
+  outline: 3px solid #2340e0 !important;
+  outline-offset: 3px !important;
+}
+[data-tone='dark'] :focus-visible { outline-color: #f8c537 !important; }
+[data-tone='light'] :focus-visible { outline-color: #2340e0 !important; }
+input:focus-visible { outline: none !important; } /* the field frame shows it instead */
+
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+/* Ticket silhouettes: half-circle bites cut from the left and right edges. */
+[data-cq='notch'] {
+  --r: 7px;
+  mask:
+    radial-gradient(circle var(--r) at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--r) at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+
+/* Perforated postage edge. */
+[data-cq='perforated'] {
+  --s: 6px;
+  mask:
+    linear-gradient(#000 0 0) center / calc(100% - 2 * var(--s)) calc(100% - 2 * var(--s)) no-repeat,
+    radial-gradient(circle calc(var(--s) * 0.62), #0000 97%, #000) calc(var(--s) * -1) calc(var(--s) * -1) / calc(var(--s) * 2) calc(var(--s) * 2) round;
+}
+
+[data-cq='paper'] {
+  background-image: radial-gradient(rgba(20, 33, 63, 0.05) 0.8px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+[data-cq='ruled'] {
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(35, 64, 224, 0.08) 31px 32px);
+}
+
+/* Slow colour drift behind the closing section. */
+[data-cq='drift'] {
+  background: linear-gradient(115deg, #172fb4, #2340e0 35%, #3f5cf0 60%, #2340e0 80%, #172fb4);
+  background-size: 260% 100%;
+  animation: cq-drift 26s ease-in-out infinite alternate;
+}
+@keyframes cq-drift { to { background-position: 100% 0; } }
+
+/* Underline that inks in from the left. */
+[data-cq='link'] {
+  background: linear-gradient(currentColor 0 0) 0 100% / 0 2px no-repeat;
+  transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-cq='link']:hover, [data-cq='link']:focus-visible,
+a:hover [data-cq='link'], a:focus-visible [data-cq='link'] { background-size: 100% 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
